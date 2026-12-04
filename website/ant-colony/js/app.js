@@ -497,7 +497,8 @@
         const chosen = S.watch && S.watch.chosen === r.j;
         cand += `<circle class="halo${chosen ? " chosen" : ""}" cx="${C[r.j].x}" cy="${C[r.j].y}" r="${(3.4 + 7 * Math.sqrt(r.p)).toFixed(2)}"/>`;
       }
-      choice.rows.slice().sort((a, b2) => b2.p - a.p).slice(0, 6).forEach((r) => {
+      // Label every candidate that rounds to at least 1%; tiny chances stay unlabeled.
+      choice.rows.forEach((r) => {
         if (r.p < 0.005) return;
         const c = C[r.j];
         const y = c.y < 10 ? c.y + 7.4 : c.y - 5;
