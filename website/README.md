@@ -15,6 +15,7 @@ puts no load on any server. There is nothing to install and no sign-in.
 | `/ga-wordgame/` | 🧬 GA Word Game | [`GA_WordGame_App`](../streamlit-apps/GA_WordGame_App) |
 | `/ant-colony/` | 🐜 Ant Colony: The Pheromone Trail | — (HTML only) |
 | `/queueing/` | ☕ Queue Lab (queueing theory) | — (HTML only) |
+| `/erp/` | 🏭 EduERP (teaching ERP, EN/ES) | — (HTML only); see [EduERP](#eduerp) below |
 
 Home page links ending in `#game`, `#challenge` or `#scoring` (the old bin
 packing links) open that mode of `/binpacking/`.
@@ -42,7 +43,7 @@ website/
     base.css            theme tokens (light/dark), layout, controls
     ui.js               light/dark toggle, toasts, tables, Plotly helper
     rng.js, sha256.js   Python/NumPy-compatible random numbers, code → seed
-    vendor/             Plotly basic 2.35.2, SheetJS 0.20.3 (no CDN needed)
+    vendor/             Plotly basic 2.35.2, SheetJS 0.20.3, sql.js 1.17.0 (no CDN needed)
   <game>/index.html     one folder per game, with its own js/ and css/
 ```
 
@@ -53,8 +54,9 @@ root, then open http://localhost:8000:
 python3 -m http.server -d website 8000
 ```
 
-Asset links end in `?v=dev`. The deploy replaces that with the commit hash,
-so browsers never mix an old cached page with new scripts.
+Asset links end in `?v=dev`. The deploy replaces that with the commit hash
+(in every `.html` page and in EduERP's JavaScript modules, which import each
+other with `?v=dev`), so browsers never mix an old cached page with new scripts.
 
 ## Deployment
 
@@ -78,3 +80,44 @@ so publish updates at least 10 minutes before a class.
   auto-play stopped (deadlock or cycling) on screen.
 - Drag and drop (bin packing) needs a mouse or trackpad. Click-based games
   (GA, Tabu, Peak and Valley) also work on tablets and phones.
+
+## EduERP
+
+`/erp/` is a small but real ERP for the operations / supply chain course.
+Each student builds and runs their own company (CRM → SRM → ERP set-up →
+full order-to-cash and procure-to-pay pipeline → SQL and Power BI), in
+English or Spanish. The whole company is one SQLite file (`.eduerp`) that
+the student saves on their computer: nothing is sent to a server.
+
+```
+erp/
+  index.html            the app (vanilla ES modules, no build step)
+  guide.html            student set-up guide, Windows & macOS, EN/ES
+  checker.html          instructor checker: grade many .eduerp files at once
+  js/core/              SQLite store (sql.js), schema, i18n (i18n_es.js = Spanish), utils
+  js/domain/            business logic, no DOM: sales, inventory, purchase, invoicing,
+                        CRM, replenishment, KPIs, simulation, import, labs, SQL sets…
+  js/ui/                screens (views/), components, routes, guided-lab panel
+  labs/*.json           guided labs (EN/ES text, checks in SQL): editable without code
+  samples/              demo and blank setup workbooks (built by tools/erp/build_samples.py)
+```
+
+- **Same company for the same student:** the industry + student ID seed the
+  generator, so every student gets their own data, and the instructor can
+  rebuild any starting company (checker page).
+- **Saving:** Chrome/Edge save in place (File System Access API);
+  Safari/Firefox download a new copy at each save. The last state is also
+  kept in the browser (IndexedDB) as a safety net.
+- **Integrity:** every command runs in one SQLite transaction and appends to
+  a hash-chained event log; the checker flags edited and copied files.
+- **Instructor material** (SQL answer keys, a fully configured solution
+  file) lives in `/instructor/` at the repo root, which is git-ignored and
+  never published.
+
+Tests (from the repo root; Python 3 with Playwright):
+
+```bash
+python3 -m venv .venv-erp && .venv-erp/bin/pip install playwright pytest openpyxl
+.venv-erp/bin/playwright install chromium webkit firefox
+.venv-erp/bin/pytest tests/erp -q        # domain, every screen EN/ES, end-to-end, samples × 3 browsers
+```

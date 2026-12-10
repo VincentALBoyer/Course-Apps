@@ -1,0 +1,202 @@
+{
+ "id": "lab3",
+ "session": 3,
+ "title": {
+  "en": "Lab 3 — ERP set-up: inventory, stock count and reorder rules",
+  "es": "Lab 3 — Configuración ERP: inventario, conteo físico y reglas de reorden"
+ },
+ "summary": {
+  "en": "Complete the inventory view, post the opening stock with a physical count, load min/max rules and reach a data-quality score of 95.",
+  "es": "Completa la vista de inventario, registra el inventario inicial con un conteo físico, carga las reglas mín/máx y alcanza 95 de calidad de datos."
+ },
+ "intro": {
+  "en": "The last department completes the product: inventory. Then the company is ready to operate.",
+  "es": "El último departamento completa el producto: inventario. Después la empresa está lista para operar."
+ },
+ "outro": {
+  "en": "Set-up complete: your company is ready for Session 4. Save your file.",
+  "es": "Configuración completa: tu empresa está lista para la Sesión 4. Guarda tu archivo."
+ },
+ "steps": [
+  {
+   "id": "dl",
+   "title": {
+    "en": "Download the ERP workbook",
+    "es": "Descarga el libro de ERP"
+   },
+   "text": {
+    "en": "Download *Session 3 — ERP set-up* from **Import → Setup workbooks** and read its README. Click Done.",
+    "es": "Descarga *Sesión 3 — configuración ERP* desde **Importar → Libros de configuración** y lee su README. Haz clic en Listo."
+   },
+   "route": "#/import/workbooks",
+   "tour": "btn-wb-erp",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "inv",
+   "title": {
+    "en": "Import ProductsInventory",
+    "es": "Importa ProductsInventory"
+   },
+   "text": {
+    "en": "Upload erp_setup.xlsx and import **ProductsInventory**: products become stock-tracked.",
+    "es": "Sube erp_setup.xlsx e importa **ProductsInventory**: los productos pasan a controlar inventario."
+   },
+   "route": "#/import",
+   "tour": "import-upload",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM product WHERE view_inventory = 1",
+    "min": 8
+   }
+  },
+  {
+   "id": "stock",
+   "title": {
+    "en": "Import the physical count (Stock)",
+    "es": "Importa el conteo físico (Stock)"
+   },
+   "text": {
+    "en": "Import **Stock**. Some rows say location *Stock* instead of *WH/Stock*: the location is optional, so you may choose *Set value as empty* — or fix the file.",
+    "es": "Importa **Stock**. Algunas filas dicen ubicación *Stock* en lugar de *WH/Stock*: la ubicación es opcional, así que puedes elegir *Dejar vacío* — o corregir el archivo."
+   },
+   "tour": "import-policies",
+   "check": {
+    "sql": "SELECT (SELECT COUNT(*) FROM stock_quant WHERE counted IS NOT NULL) + (SELECT COUNT(*) FROM event_log WHERE command = 'applyInventory')",
+    "min": 5
+   }
+  },
+  {
+   "id": "apply",
+   "title": {
+    "en": "Apply the count",
+    "es": "Aplica el conteo"
+   },
+   "text": {
+    "en": "Open **Inventory → Physical inventory**: the counted quantities wait next to the system quantity (0). Click **Apply all**: the differences are posted as inventory adjustments.",
+    "es": "Abre **Inventario → Inventario físico**: las cantidades contadas esperan junto a la cantidad del sistema (0). Haz clic en **Aplicar todo**: las diferencias se registran como ajustes."
+   },
+   "route": "#/inventory/count",
+   "tour": "btn-apply-inventory",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'applyInventory'",
+    "min": 1
+   }
+  },
+  {
+   "id": "rules",
+   "title": {
+    "en": "Import ReorderRules",
+    "es": "Importa ReorderRules"
+   },
+   "text": {
+    "en": "Import **ReorderRules**. One rule has min > max: the import refuses everything (all or nothing). Fix the row in the file, load the file again and import.",
+    "es": "Importa **ReorderRules**. Una regla tiene mín > máx: la importación rechaza todo (todo o nada). Corrige la fila en el archivo, cárgalo de nuevo e importa."
+   },
+   "route": "#/import",
+   "tour": "import-test",
+   "why": {
+    "en": "(s, S) policy: when the forecast falls below min (s), order up to max (S). Max smaller than min makes no sense.",
+    "es": "Política (s, S): cuando el pronóstico baja del mínimo (s), pedir hasta el máximo (S). Un máximo menor que el mínimo no tiene sentido."
+   },
+   "check": {
+    "sql": "SELECT COUNT(*) FROM reorder_rule",
+    "min": 3
+   }
+  },
+  {
+   "id": "terms",
+   "title": {
+    "en": "Import PaymentTerms",
+    "es": "Importa PaymentTerms"
+   },
+   "text": {
+    "en": "Import **PaymentTerms** (it adds a 90-day term).",
+    "es": "Importa **PaymentTerms** (agrega un plazo de 90 días)."
+   },
+   "tour": "import-run",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM payment_term WHERE code = '90D'",
+    "min": 1
+   }
+  },
+  {
+   "id": "rule_hand",
+   "title": {
+    "en": "Change a reorder rule by hand",
+    "es": "Cambia una regla de reorden a mano"
+   },
+   "text": {
+    "en": "In **Inventory → Reorder rules**, change the min or max of one product (think: weekly demand × lead time). Record why in the decision log if you like.",
+    "es": "En **Inventario → Reglas de reorden**, cambia el mín o máx de un producto (piensa: demanda semanal × tiempo de entrega). Si quieres, registra el porqué en la bitácora."
+   },
+   "route": "#/inventory/rules",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'saveReorderRule' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "dq",
+   "title": {
+    "en": "Raise the data-quality score to 95",
+    "es": "Sube la calidad de datos a 95"
+   },
+   "text": {
+    "en": "Open **Products → Data quality**. Click each failing check to see the records and fix them (duplicate customer: archive it; invalid emails; products without the three views…). Click Done when the score is ≥ 95.",
+    "es": "Abre **Productos → Calidad de datos**. Haz clic en cada revisión que falla para ver los registros y corrígelos (cliente duplicado: archívalo; correos inválidos; productos sin las tres vistas…). Haz clic en Listo cuando la calificación sea ≥ 95."
+   },
+   "route": "#/products/quality",
+   "tour": "dq-score",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "overview",
+   "title": {
+    "en": "Read the stock overview",
+    "es": "Lee el resumen de inventario"
+   },
+   "text": {
+    "en": "Open **Inventory → Overview**. For one product, explain on hand, reserved, incoming, outgoing and forecast.",
+    "es": "Abre **Inventario → Resumen**. Para un producto, explica existencia, reservado, entrante, saliente y pronóstico."
+   },
+   "route": "#/inventory",
+   "check": {
+    "route": "^#/inventory$"
+   }
+  },
+  {
+   "id": "checkpoint",
+   "title": {
+    "en": "Check Session 3",
+    "es": "Revisa la Sesión 3"
+   },
+   "text": {
+    "en": "Open **✅ Checkpoints**: Session 3 must be complete before you start operations.",
+    "es": "Abre **✅ Puntos de control**: la Sesión 3 debe estar completa antes de operar."
+   },
+   "route": "#/deliverable",
+   "check": {
+    "route": "^#/deliverable"
+   }
+  },
+  {
+   "id": "save",
+   "title": {
+    "en": "Save your company file",
+    "es": "Guarda el archivo de tu empresa"
+   },
+   "text": {
+    "en": "Click **💾 Save** (top right). Chrome/Edge: choose a folder once, then Save writes to the same file. Safari/Firefox: the file is downloaded — keep the newest one. Hand in this `.eduerp` file.",
+    "es": "Haz clic en **💾 Guardar** (arriba a la derecha). Chrome/Edge: elige una carpeta una vez y luego Guardar escribe en el mismo archivo. Safari/Firefox: el archivo se descarga — conserva el más reciente. Entrega este archivo `.eduerp`."
+   },
+   "tour": "btn-save",
+   "check": {
+    "manual": true
+   }
+  }
+ ]
+}

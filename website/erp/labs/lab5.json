@@ -1,0 +1,164 @@
+{
+ "id": "lab5",
+ "session": 5,
+ "title": {
+  "en": "Lab 5 — SQL, KPIs and Power BI",
+  "es": "Lab 5 — SQL, KPI y Power BI"
+ },
+ "summary": {
+  "en": "Query your own database, recompute the KPIs, export a star schema for Power BI and an event log for process mining.",
+  "es": "Consulta tu propia base de datos, recalcula los KPI, exporta un esquema estrella para Power BI y un registro de eventos para minería de procesos."
+ },
+ "intro": {
+  "en": "Your company is a SQLite database. Everything the screens show can be computed with SQL — and checked.",
+  "es": "Tu empresa es una base de datos SQLite. Todo lo que muestran las pantallas puede calcularse con SQL — y verificarse."
+ },
+ "outro": {
+  "en": "Done. Generate your deliverable and hand in your .eduerp file.",
+  "es": "Listo. Genera tu entregable y entrega tu archivo .eduerp."
+ },
+ "steps": [
+  {
+   "id": "console",
+   "title": {
+    "en": "Open the SQL console",
+    "es": "Abre la consola SQL"
+   },
+   "text": {
+    "en": "Open **🗄️ SQL**, click an example and run it (▶ or Ctrl/⌘ + Enter). Explore the tables on the right.",
+    "es": "Abre **🗄️ SQL**, haz clic en un ejemplo y ejecútalo (▶ o Ctrl/⌘ + Enter). Explora las tablas a la derecha."
+   },
+   "route": "#/sql",
+   "tour": "sql-schema",
+   "check": {
+    "route": "^#/sql$"
+   }
+  },
+  {
+   "id": "setA",
+   "title": {
+    "en": "SQL set A (master data)",
+    "es": "Serie SQL A (datos maestros)"
+   },
+   "text": {
+    "en": "Answer the 6 questions of **SQL set A** and **Save answer** for each. Money is stored in cents: divide by 100.0.",
+    "es": "Responde las 6 preguntas de la **Serie SQL A** y **Guarda la respuesta** de cada una. El dinero está en centavos: divide entre 100.0."
+   },
+   "route": "#/sql/set/A",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM sql_answer WHERE set_id = 'A'",
+    "min": 6
+   }
+  },
+  {
+   "id": "kpi",
+   "title": {
+    "en": "Read the KPI formulas",
+    "es": "Lee las fórmulas de los KPI"
+   },
+   "text": {
+    "en": "Open **📊 KPIs** and click *Show formula and numbers* on DIO, DSO, DPO and OTIF. Click Done.",
+    "es": "Abre **📊 KPI** y haz clic en *Mostrar fórmula y números* en DIO, DSO, DPO y OTIF. Haz clic en Listo."
+   },
+   "route": "#/kpi",
+   "tour": "kpi-formula-dio",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "setB",
+   "title": {
+    "en": "SQL set B (KPIs)",
+    "es": "Serie SQL B (KPI)"
+   },
+   "text": {
+    "en": "Answer the 8 questions of **SQL set B**: your results must match the KPI panel.",
+    "es": "Responde las 8 preguntas de la **Serie SQL B**: tus resultados deben coincidir con el panel de KPI."
+   },
+   "route": "#/sql/set/B",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM sql_answer WHERE set_id = 'B'",
+    "min": 8
+   }
+  },
+  {
+   "id": "star",
+   "title": {
+    "en": "Export the star schema",
+    "es": "Exporta el esquema estrella"
+   },
+   "text": {
+    "en": "In **KPIs → Export**, download the star schema (.xlsx). Windows: open it in Power BI Desktop (Get data → Excel) and create the relationships listed on the page. Mac: use a lab PC, Power BI in the browser, or Excel PivotTables. Click Done.",
+    "es": "En **KPI → Exportar**, descarga el esquema estrella (.xlsx). Windows: ábrelo en Power BI Desktop (Obtener datos → Excel) y crea las relaciones listadas en la página. Mac: usa una PC del laboratorio, Power BI en el navegador o tablas dinámicas de Excel. Haz clic en Listo."
+   },
+   "route": "#/reports/export",
+   "tour": "btn-export-star",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "eventlog",
+   "title": {
+    "en": "Export the event log (process mining)",
+    "es": "Exporta el registro de eventos (minería de procesos)"
+   },
+   "text": {
+    "en": "Download the **Event log (.csv)**: one row per activity with case id and timestamp. Which orders took the longest from order to payment? Click Done.",
+    "es": "Descarga el **Registro de eventos (.csv)**: una fila por actividad con id de caso y fecha. ¿Qué pedidos tardaron más de pedido a pago? Haz clic en Listo."
+   },
+   "tour": "btn-export-eventlog",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "decisions",
+   "title": {
+    "en": "Three justified decisions",
+    "es": "Tres decisiones justificadas"
+   },
+   "text": {
+    "en": "Make sure your **decision log** has at least 3 decisions with numbers.",
+    "es": "Asegúrate de que tu **bitácora de decisiones** tenga al menos 3 decisiones con números."
+   },
+   "route": "#/deliverable/decisions",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM decision_log",
+    "min": 3
+   }
+  },
+  {
+   "id": "deliverable",
+   "title": {
+    "en": "Generate your deliverable",
+    "es": "Genera tu entregable"
+   },
+   "text": {
+    "en": "In **✅ Checkpoints**, click **Generate deliverable** and check the final checkpoint. Click Done.",
+    "es": "En **✅ Puntos de control**, haz clic en **Generar entregable** y revisa el punto de control final. Haz clic en Listo."
+   },
+   "route": "#/deliverable",
+   "tour": "btn-deliverable",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "save",
+   "title": {
+    "en": "Save your company file",
+    "es": "Guarda el archivo de tu empresa"
+   },
+   "text": {
+    "en": "Click **💾 Save** (top right). Chrome/Edge: choose a folder once, then Save writes to the same file. Safari/Firefox: the file is downloaded — keep the newest one. Hand in this `.eduerp` file.",
+    "es": "Haz clic en **💾 Guardar** (arriba a la derecha). Chrome/Edge: elige una carpeta una vez y luego Guardar escribe en el mismo archivo. Safari/Firefox: el archivo se descarga — conserva el más reciente. Entrega este archivo `.eduerp`."
+   },
+   "tour": "btn-save",
+   "check": {
+    "manual": true
+   }
+  }
+ ]
+}

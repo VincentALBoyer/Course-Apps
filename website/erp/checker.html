@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EduERP — Instructor checker</title>
+  <meta name="robots" content="noindex">
+  <script>
+    try { const t = localStorage.getItem("mg-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../shared/base.css?v=dev">
+  <link rel="stylesheet" href="css/erp.css?v=dev">
+  <script src="../shared/vendor/sql-wasm.js?v=dev" defer></script>
+  <script src="../shared/vendor/xlsx.full.min.js?v=dev" defer></script>
+  <script src="../shared/ui.js?v=dev" defer></script>
+  <script type="module" src="js/checker.js?v=dev"></script>
+</head>
+<body class="checker-page">
+  <header class="erp-top">
+    <div id="top-left" class="top-left"><a class="app-name" href="./">🏭 EduERP</a><span class="app-sub">Instructor checker</span></div>
+    <div id="top-right" class="top-right"></div>
+    <button id="theme-toggle" class="theme-toggle" type="button"></button>
+  </header>
+  <main id="checker" class="checker">
+    <p class="muted">Loading…</p>
+  </main>
+</body>
+</html>

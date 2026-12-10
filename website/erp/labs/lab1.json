@@ -1,0 +1,291 @@
+{
+ "id": "lab1",
+ "session": 1,
+ "title": {
+  "en": "Lab 1 — CRM: set up customers, products and the pipeline",
+  "es": "Lab 1 — CRM: configura clientes, productos y el pipeline"
+ },
+ "summary": {
+  "en": "Import your CRM workbook (and fix its data problems), add records by hand, work the pipeline and create a quotation from an opportunity.",
+  "es": "Importa tu libro de CRM (y corrige sus problemas de datos), agrega registros a mano, trabaja el pipeline y crea una cotización desde una oportunidad."
+ },
+ "intro": {
+  "en": "You are setting up the CRM of {{company}}. Real ERP projects start like this: loading master data from spreadsheets — and finding out the spreadsheets are not clean.",
+  "es": "Estás configurando el CRM de {{company}}. Los proyectos ERP reales empiezan así: cargando datos maestros desde hojas de cálculo — y descubriendo que no están limpias."
+ },
+ "vars": {
+  "company": "SELECT value FROM settings WHERE key = 'company_name'"
+ },
+ "outro": {
+  "en": "Session 1 done. Check ✅ Checkpoints, then save your file.",
+  "es": "Sesión 1 terminada. Revisa ✅ Puntos de control y guarda tu archivo."
+ },
+ "steps": [
+  {
+   "id": "wb",
+   "title": {
+    "en": "Open your setup workbooks",
+    "es": "Abre tus libros de configuración"
+   },
+   "text": {
+    "en": "Go to **Import → Setup workbooks**. Your workbooks are generated for your company (your industry and student ID).",
+    "es": "Ve a **Importar → Libros de configuración**. Tus libros se generan para tu empresa (tu industria y tu matrícula)."
+   },
+   "route": "#/import/workbooks",
+   "check": {
+    "route": "^#/import/workbooks"
+   }
+  },
+  {
+   "id": "dl",
+   "title": {
+    "en": "Download the CRM workbook",
+    "es": "Descarga el libro de CRM"
+   },
+   "text": {
+    "en": "Click **Download my workbook** in *Session 1 — CRM set-up* and open it in Excel (or LibreOffice / Google Sheets). Read the README sheet. Then click Done.",
+    "es": "Haz clic en **Descargar mi libro** en *Sesión 1 — configuración CRM* y ábrelo en Excel (o LibreOffice / Google Sheets). Lee la hoja README. Luego haz clic en Listo."
+   },
+   "tour": "btn-wb-crm",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "company",
+   "title": {
+    "en": "Import the Company sheet",
+    "es": "Importa la hoja Company"
+   },
+   "text": {
+    "en": "Go to **Import**, upload the workbook (crm_setup.xlsx). The *Company* sheet is selected. Check the mapping, press **Test**, then **Import**.",
+    "es": "Ve a **Importar**, sube el libro (crm_setup.xlsx). La hoja *Company* queda seleccionada. Revisa el mapeo, presiona **Probar** y luego **Importar**."
+   },
+   "route": "#/import",
+   "tour": "import-upload",
+   "why": {
+    "en": "Importing writes every row in one transaction: if one row fails, nothing is saved (atomicity).",
+    "es": "Importar escribe todas las filas en una sola transacción: si una fila falla, no se guarda nada (atomicidad)."
+   },
+   "check": {
+    "sql": "SELECT COUNT(*) FROM import_log WHERE entity = 'company'",
+    "min": 1
+   }
+  },
+  {
+   "id": "customers",
+   "title": {
+    "en": "Import Customers — read the errors",
+    "es": "Importa Customers — lee los errores"
+   },
+   "text": {
+    "en": "Select the **Customers** sheet and press **Test**. You will get problems: two columns mapped to the same field, an invalid email, a possible duplicate customer. Fix them (mapping: set the wrong column to *Do not import*; fix the email in the file or choose *Set value as empty*), Test again, then Import.",
+    "es": "Selecciona la hoja **Customers** y presiona **Probar**. Aparecerán problemas: dos columnas mapeadas al mismo campo, un correo inválido, un posible cliente duplicado. Corrígelos (mapeo: pon la columna equivocada en *No importar*; corrige el correo en el archivo o elige *Dejar vacío*), prueba de nuevo e importa."
+   },
+   "tour": "import-test",
+   "hint": {
+    "en": "The column **company** contains your company's name, not the customer's: it must not be imported. A warning about a duplicate name is not blocking, but note it: you will clean it in Session 3.",
+    "es": "La columna **company** contiene el nombre de tu empresa, no del cliente: no debe importarse. Una advertencia de nombre duplicado no bloquea, pero anótala: la limpiarás en la Sesión 3."
+   },
+   "check": {
+    "sql": "SELECT COUNT(*) FROM partner WHERE is_customer = 1",
+    "min": 6
+   }
+  },
+  {
+   "id": "products",
+   "title": {
+    "en": "Import Products (sales view)",
+    "es": "Importa Products (vista de ventas)"
+   },
+   "text": {
+    "en": "Select the **Products** sheet, Test, Import. Sales creates the product with a sale price; purchasing and inventory complete it in later sessions.",
+    "es": "Selecciona la hoja **Products**, prueba e importa. Ventas crea el producto con su precio de venta; compras e inventario lo completan en sesiones posteriores."
+   },
+   "tour": "import-run",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM product WHERE view_sales = 1",
+    "min": 8
+   }
+  },
+  {
+   "id": "opps",
+   "title": {
+    "en": "Import Opportunities",
+    "es": "Importa Opportunities"
+   },
+   "text": {
+    "en": "Select **Opportunities**, Test. One stage is unknown — compare with the *Possible values*. Fix the file (or choose a policy), then Import.",
+    "es": "Selecciona **Opportunities** y prueba. Una etapa no existe — compárala con los *Valores posibles*. Corrige el archivo (o elige una política) e importa."
+   },
+   "tour": "import-policies",
+   "hint": {
+    "en": "The pipeline stages are New, Qualified, Proposition and Won.",
+    "es": "Las etapas del pipeline son New, Qualified, Proposition y Won."
+   },
+   "check": {
+    "sql": "SELECT COUNT(*) FROM opportunity",
+    "min": 6
+   }
+  },
+  {
+   "id": "cust_hand",
+   "title": {
+    "en": "Create one customer by hand",
+    "es": "Crea un cliente a mano"
+   },
+   "text": {
+    "en": "Go to **Contacts → New** (or CRM → Customers → New), fill in code, name, email, phone, city and a segment, then **Save**.",
+    "es": "Ve a **Contactos → Nuevo** (o CRM → Clientes → Nuevo), llena código, nombre, correo, teléfono, ciudad y segmento, y **Guarda**."
+   },
+   "route": "#/contacts/new?type=customer",
+   "tour": "btn-save-contact",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM partner WHERE is_customer = 1 AND source = 'manual'",
+    "min": 1
+   }
+  },
+  {
+   "id": "prod_hand",
+   "title": {
+    "en": "Create two products by hand",
+    "es": "Crea dos productos a mano"
+   },
+   "text": {
+    "en": "In **Products → New**, create two products of your industry with a code, a name and a sales price.",
+    "es": "En **Productos → Nuevo**, crea dos productos de tu industria con código, nombre y precio de venta."
+   },
+   "route": "#/products",
+   "tour": "btn-new-product",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM product WHERE source = 'manual'",
+    "min": 2
+   }
+  },
+  {
+   "id": "move",
+   "title": {
+    "en": "Move an opportunity in the pipeline",
+    "es": "Mueve una oportunidad en el pipeline"
+   },
+   "text": {
+    "en": "Open **CRM → Pipeline** and drag a card to the next stage (or open it and click a stage). The probability follows the stage.",
+    "es": "Abre **CRM → Pipeline** y arrastra una tarjeta a la siguiente etapa (o ábrela y haz clic en una etapa). La probabilidad sigue a la etapa."
+   },
+   "route": "#/crm",
+   "tour": "kanban",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command IN ('moveStage','markWon') AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "activity",
+   "title": {
+    "en": "Schedule an activity",
+    "es": "Programa una actividad"
+   },
+   "text": {
+    "en": "Open an opportunity and **Schedule activity** (a call or a meeting) with a short summary.",
+    "es": "Abre una oportunidad y **Programa una actividad** (una llamada o reunión) con un resumen corto."
+   },
+   "tour": "btn-schedule-activity",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM activity",
+    "min": 1
+   }
+  },
+  {
+   "id": "quote",
+   "title": {
+    "en": "Create a quotation from an opportunity",
+    "es": "Crea una cotización desde una oportunidad"
+   },
+   "text": {
+    "en": "On an opportunity, click **New Quotation**. Notice: the opportunity has no products — the quotation does. A deal is not a transaction.",
+    "es": "En una oportunidad, haz clic en **Nueva cotización**. Observa: la oportunidad no tiene productos — la cotización sí. Un negocio no es una transacción."
+   },
+   "tour": "btn-new-quotation",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM sale_order WHERE opportunity_id IS NOT NULL",
+    "min": 1
+   }
+  },
+  {
+   "id": "line",
+   "title": {
+    "en": "Add products to the quotation",
+    "es": "Agrega productos a la cotización"
+   },
+   "text": {
+    "en": "Add at least one product line (product + quantity, then **Add line**). Look at the availability column and the margin.",
+    "es": "Agrega al menos una línea (producto + cantidad, luego **Agregar línea**). Observa la columna de disponibilidad y el margen."
+   },
+   "tour": "btn-add-line",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM sale_line l JOIN sale_order o ON o.id = l.order_id WHERE o.opportunity_id IS NOT NULL",
+    "min": 1
+   }
+  },
+  {
+   "id": "lost",
+   "title": {
+    "en": "Mark one opportunity as lost",
+    "es": "Marca una oportunidad como perdida"
+   },
+   "text": {
+    "en": "Open another opportunity and click **Lost**: choose a reason. Lost reasons feed the win/loss analysis (CRM dashboard).",
+    "es": "Abre otra oportunidad y haz clic en **Perdida**: elige una razón. Las razones alimentan el análisis de ganadas/perdidas (tablero de CRM)."
+   },
+   "tour": "btn-mark-lost",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM opportunity WHERE status = 'lost' AND lost_reason IS NOT NULL",
+    "min": 1
+   }
+  },
+  {
+   "id": "data",
+   "title": {
+    "en": "Relational rows vs. one JSON document",
+    "es": "Filas relacionales vs. un documento JSON"
+   },
+   "text": {
+    "en": "On your quotation, open the **Data** tab: the same document as rows in two tables (sale_order + sale_line) and as one JSON document (NoSQL). Which one makes a report of sales by product easier? Click Done.",
+    "es": "En tu cotización, abre la pestaña **Datos**: el mismo documento como filas en dos tablas (sale_order + sale_line) y como un documento JSON (NoSQL). ¿Cuál facilita un reporte de ventas por producto? Haz clic en Listo."
+   },
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "checkpoint",
+   "title": {
+    "en": "Check Session 1",
+    "es": "Revisa la Sesión 1"
+   },
+   "text": {
+    "en": "Open **✅ Checkpoints**: every Session 1 line should be green.",
+    "es": "Abre **✅ Puntos de control**: todas las líneas de la Sesión 1 deben estar en verde."
+   },
+   "route": "#/deliverable",
+   "check": {
+    "route": "^#/deliverable"
+   }
+  },
+  {
+   "id": "save",
+   "title": {
+    "en": "Save your company file",
+    "es": "Guarda el archivo de tu empresa"
+   },
+   "text": {
+    "en": "Click **💾 Save** (top right). Chrome/Edge: choose a folder once, then Save writes to the same file. Safari/Firefox: the file is downloaded — keep the newest one. Hand in this `.eduerp` file.",
+    "es": "Haz clic en **💾 Guardar** (arriba a la derecha). Chrome/Edge: elige una carpeta una vez y luego Guardar escribe en el mismo archivo. Safari/Firefox: el archivo se descarga — conserva el más reciente. Entrega este archivo `.eduerp`."
+   },
+   "tour": "btn-save",
+   "check": {
+    "manual": true
+   }
+  }
+ ]
+}

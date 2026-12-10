@@ -1,0 +1,216 @@
+{
+ "id": "lab2",
+ "session": 2,
+ "title": {
+  "en": "Lab 2 — SRM: suppliers, prices and sourcing decisions",
+  "es": "Lab 2 — SRM: proveedores, precios y decisiones de abastecimiento"
+ },
+ "summary": {
+  "en": "Import suppliers and vendor prices, find the product without a supplier, classify suppliers (Kraljic), compare offers and justify a choice.",
+  "es": "Importa proveedores y precios, encuentra el producto sin proveedor, clasifica proveedores (Kraljic), compara ofertas y justifica una elección."
+ },
+ "intro": {
+  "en": "Purchasing completes the product record: cost and suppliers. Supplier data also has problems — find them before they break replenishment.",
+  "es": "Compras completa el registro del producto: costo y proveedores. Los datos de proveedores también tienen problemas — encuéntralos antes de que rompan el reabastecimiento."
+ },
+ "outro": {
+  "en": "Session 2 done. Save your file.",
+  "es": "Sesión 2 terminada. Guarda tu archivo."
+ },
+ "steps": [
+  {
+   "id": "dl",
+   "title": {
+    "en": "Download the SRM workbook",
+    "es": "Descarga el libro de SRM"
+   },
+   "text": {
+    "en": "In **Import → Setup workbooks**, download the *Session 2 — SRM set-up* workbook. Read its README. Click Done.",
+    "es": "En **Importar → Libros de configuración**, descarga el libro *Sesión 2 — configuración SRM*. Lee su README. Haz clic en Listo."
+   },
+   "route": "#/import/workbooks",
+   "tour": "btn-wb-srm",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "suppliers",
+   "title": {
+    "en": "Import Suppliers",
+    "es": "Importa Suppliers"
+   },
+   "text": {
+    "en": "Upload srm_setup.xlsx and import the **Suppliers** sheet (Test, then Import). Reliability and defect % come from a supplier audit.",
+    "es": "Sube srm_setup.xlsx e importa la hoja **Suppliers** (Probar y luego Importar). La confiabilidad y el % de defectos vienen de una auditoría."
+   },
+   "route": "#/import",
+   "tour": "import-upload",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM partner WHERE is_vendor = 1",
+    "min": 4
+   }
+  },
+  {
+   "id": "costs",
+   "title": {
+    "en": "Import ProductsPurchasing (costs)",
+    "es": "Importa ProductsPurchasing (costos)"
+   },
+   "text": {
+    "en": "Import the **ProductsPurchasing** sheet. Read the warnings: one product now costs more than its sale price. Note it — you will decide what to do.",
+    "es": "Importa la hoja **ProductsPurchasing**. Lee las advertencias: un producto ahora cuesta más que su precio de venta. Anótalo — decidirás qué hacer."
+   },
+   "tour": "import-test",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM product WHERE view_purchase = 1",
+    "min": 8
+   }
+  },
+  {
+   "id": "prices",
+   "title": {
+    "en": "Import VendorPrices",
+    "es": "Importa VendorPrices"
+   },
+   "text": {
+    "en": "Import **VendorPrices**. One row refers to a product code that does not exist: choose *Skip the row* (or fix the code), Test again and Import.",
+    "es": "Importa **VendorPrices**. Una fila se refiere a un código de producto que no existe: elige *Omitir la fila* (o corrige el código), prueba de nuevo e importa."
+   },
+   "tour": "import-policies",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM vendor_price",
+    "min": 8
+   }
+  },
+  {
+   "id": "orphan",
+   "title": {
+    "en": "Give the orphan product a supplier",
+    "es": "Dale un proveedor al producto huérfano"
+   },
+   "text": {
+    "en": "Open **Purchase → Vendor prices**: a warning lists products without any vendor price (replenishment could never buy them). Add a price for it with **New** (an alternative supplier counts too).",
+    "es": "Abre **Compras → Precios de proveedor**: una advertencia lista los productos sin precio (el reabastecimiento nunca podría comprarlos). Agrega un precio con **Nuevo** (un proveedor alternativo también cuenta)."
+   },
+   "route": "#/purchase/prices",
+   "tour": "btn-new-price",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'saveVendorPrice' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "kraljic",
+   "title": {
+    "en": "Look at your Kraljic matrix",
+    "es": "Mira tu matriz de Kraljic"
+   },
+   "text": {
+    "en": "Open **Purchase → Kraljic matrix**. Which suppliers are strategic? What does each quadrant suggest?",
+    "es": "Abre **Compras → Matriz de Kraljic**. ¿Qué proveedores son estratégicos? ¿Qué sugiere cada cuadrante?"
+   },
+   "route": "#/purchase/kraljic",
+   "check": {
+    "route": "^#/purchase/kraljic"
+   }
+  },
+  {
+   "id": "compare",
+   "title": {
+    "en": "Compare vendors for one product",
+    "es": "Compara proveedores para un producto"
+   },
+   "text": {
+    "en": "Open **Purchase → Compare vendors**, pick a product with two suppliers and try quantities 1, 10 and 50. The system picks the cheapest valid price — but is it the best supplier?",
+    "es": "Abre **Compras → Comparar proveedores**, elige un producto con dos proveedores y prueba cantidades 1, 10 y 50. El sistema elige el precio válido más barato — ¿pero es el mejor proveedor?"
+   },
+   "route": "#/purchase/compare",
+   "tour": "cmp-qty",
+   "check": {
+    "route": "^#/purchase/compare"
+   }
+  },
+  {
+   "id": "decision",
+   "title": {
+    "en": "Justify a supplier choice",
+    "es": "Justifica una elección de proveedor"
+   },
+   "text": {
+    "en": "In **✅ Checkpoints → Decision log**, record which supplier you choose for that product and why (price, lead time, risk, Kraljic quadrant).",
+    "es": "En **✅ Puntos de control → Bitácora de decisiones**, registra qué proveedor eliges para ese producto y por qué (precio, tiempo de entrega, riesgo, cuadrante de Kraljic)."
+   },
+   "route": "#/deliverable/decisions",
+   "tour": "btn-new-decision",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM decision_log",
+    "min": 1
+   }
+  },
+  {
+   "id": "rfq",
+   "title": {
+    "en": "Create a request for quotation",
+    "es": "Crea una solicitud de cotización"
+   },
+   "text": {
+    "en": "In **Purchase → Orders → New**, choose a supplier and add a product line.",
+    "es": "En **Compras → Órdenes → Nuevo**, elige un proveedor y agrega una línea de producto."
+   },
+   "route": "#/purchase",
+   "tour": "btn-new-rfq",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM purchase_line l JOIN purchase_order o ON o.id = l.order_id WHERE o.origin = 'manual'",
+    "min": 1
+   }
+  },
+  {
+   "id": "confirm",
+   "title": {
+    "en": "Confirm the purchase order",
+    "es": "Confirma la orden de compra"
+   },
+   "text": {
+    "en": "Click **Confirm order**: the RFQ becomes a purchase order and a receipt (WH/IN) is expected on the vendor's lead time. Look at Behind the scenes 🔍.",
+    "es": "Haz clic en **Confirmar orden**: la solicitud se vuelve orden de compra y se espera una recepción (WH/IN) según el tiempo de entrega. Mira Detrás de escena 🔍."
+   },
+   "tour": "btn-confirm-po",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'confirmPurchaseOrder' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "acid",
+   "title": {
+    "en": "Crash a goods receipt (ACID)",
+    "es": "Provoca una falla en una recepción (ACID)"
+   },
+   "text": {
+    "en": "Open **Under the hood → ACID demo** and run both buttons on your receipt. Why must a receipt be atomic? Click Done.",
+    "es": "Abre **Bajo el cofre → Demo ACID** y ejecuta ambos botones sobre tu recepción. ¿Por qué una recepción debe ser atómica? Haz clic en Listo."
+   },
+   "route": "#/hood",
+   "tour": "acid-no-tx",
+   "check": {
+    "manual": true
+   }
+  },
+  {
+   "id": "save",
+   "title": {
+    "en": "Save your company file",
+    "es": "Guarda el archivo de tu empresa"
+   },
+   "text": {
+    "en": "Click **💾 Save** (top right). Chrome/Edge: choose a folder once, then Save writes to the same file. Safari/Firefox: the file is downloaded — keep the newest one. Hand in this `.eduerp` file.",
+    "es": "Haz clic en **💾 Guardar** (arriba a la derecha). Chrome/Edge: elige una carpeta una vez y luego Guardar escribe en el mismo archivo. Safari/Firefox: el archivo se descarga — conserva el más reciente. Entrega este archivo `.eduerp`."
+   },
+   "tour": "btn-save",
+   "check": {
+    "manual": true
+   }
+  }
+ ]
+}

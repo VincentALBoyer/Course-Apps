@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduERP — teaching ERP</title>
+  <meta name="description" content="EduERP: a small but real ERP that runs in the browser. Build and run your own company — CRM, sales, inventory, purchasing, invoicing — on one SQLite database, and see every hand-off between modules." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>" />
+  <script>
+    try {
+      var t = localStorage.getItem("mg-theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../shared/base.css?v=dev" />
+  <link rel="stylesheet" href="css/erp.css?v=dev" />
+  <script defer src="../shared/vendor/sql-wasm.js?v=dev"></script>
+  <script defer src="../shared/vendor/xlsx.full.min.js?v=dev"></script>
+  <script defer src="../shared/vendor/plotly-basic.min.js?v=dev"></script>
+  <script defer src="../shared/ui.js?v=dev"></script>
+  <script type="module" src="js/ui/app.js?v=dev"></script>
+</head>
+<body>
+  <header class="erp-top">
+    <div id="top-left" class="top-left"></div>
+    <div id="top-right" class="top-right"></div>
+    <button id="theme-toggle" class="theme-toggle" type="button"></button>
+  </header>
+  <div class="erp-body">
+    <main id="main" class="erp-main" tabindex="-1">
+      <noscript><div class="alert error">EduERP needs JavaScript.</div></noscript>
+      <div class="boot"><div class="spinner" aria-hidden="true"></div><p>Starting the database engine…</p></div>
+    </main>
+    <aside id="side-behind" class="side" hidden aria-label="Behind the scenes"></aside>
+    <aside id="side-lab" class="side" hidden aria-label="Guided lab"></aside>
+  </div>
+</body>
+</html>

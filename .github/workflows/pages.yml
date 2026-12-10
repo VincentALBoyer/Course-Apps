@@ -33,9 +33,12 @@ jobs:
           sparse-checkout: website
       # Pages lets browsers cache files for 10 minutes. Stamping the commit
       # into every asset URL makes a freshly loaded page always fetch the
-      # scripts and styles from the same deploy as itself.
+      # scripts and styles from the same deploy as itself. EduERP's ES
+      # modules import each other (and fetch its labs) with ?v=dev too.
       - name: Version asset URLs
-        run: find website -name index.html -exec sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" {} +
+        run: |
+          find website -name '*.html' -exec sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" {} +
+          find website/erp/js -name '*.js' -exec sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" {} +
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

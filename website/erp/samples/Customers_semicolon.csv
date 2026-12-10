@@ -1,0 +1,9 @@
+﻿code;name;email;phone;city;rfc;segment;lifecycle_stage;avg_qty_week;variability_cv;payment_delay_days;payment_term
+C001;Oficinas Monterrey SA de CV;compras@oficinasmty.example.com;+52 81 1000 0001;Monterrey;OFI7103022Y2;Corporate;active;6;0.4;35;30D
+C002;Corporativo Valle Oriente;adquisiciones@valleoriente.example.com;+52 81 1000 0002;San Pedro Garza García;COR7611123X3;Corporate;active;5;0.5;40;30D
+C003;Coworking Distrito Tec;hola@distritotec.example.com;+52 81 1000 0003;Monterrey;COW890216L64;Startups & coworking;active;3;0.6;12;15D
+C004;Hospital San José Norte;compras@hsjnorte.example.com;+52 81 1000 0004;Monterrey;HOS9911150Q7;Education & health;active;4;0.5;55;45D
+C005;Colegio Cumbres Apodaca;administracion@cumbresapo.example.com;+52 81 1000 0005;Apodaca;COL890508Z25;Education & health;active;3;0.6;50;45D
+C006;Despacho Garza & Asociados;contacto@garzaasoc.example.com;+52 81 1000 0006;Monterrey;DES7903052W0;Corporate;active;2;0.5;30;30D
+C007;Hotel Fundidora Plaza;compras@fundidoraplaza.example.com;+52 81 1000 0007;Monterrey;HOT8002077P8;Hospitality;prospect;3;0.5;30;30D
+C008;Startup Norte Labs;ops@nortelabs.example.com;+52 81 1000 0008;San Pedro Garza García;STA920528H75;Startups & coworking;prospect;2;0.7;10;15D

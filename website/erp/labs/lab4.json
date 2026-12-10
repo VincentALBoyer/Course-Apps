@@ -1,0 +1,301 @@
+{
+ "id": "lab4",
+ "session": 4,
+ "title": {
+  "en": "Lab 4 — The full pipeline: order to cash and procure to pay",
+  "es": "Lab 4 — El flujo completo: de pedido a cobro y de compra a pago"
+ },
+ "summary": {
+  "en": "Sell more than you have, let replenishment buy it, receive it, deliver, invoice, collect, pay the supplier — then simulate weeks and handle an incident.",
+  "es": "Vende más de lo que tienes, deja que el reabastecimiento lo compre, recíbelo, entrégalo, factura, cobra, paga al proveedor — luego simula semanas y atiende un incidente."
+ },
+ "intro": {
+  "en": "Every module now works on the same database. Watch the hand-offs: each document creates the next one. Keep 🔍 Behind the scenes open.",
+  "es": "Todos los módulos trabajan ahora sobre la misma base de datos. Observa los traspasos: cada documento crea el siguiente. Mantén abierto 🔍 Detrás de escena."
+ },
+ "vars": {
+  "product": "SELECT p.code FROM product p JOIN reorder_rule r ON r.product_id = p.id ORDER BY p.code LIMIT 1"
+ },
+ "outro": {
+  "en": "Session 4 done: your company runs end to end. Save your file.",
+  "es": "Sesión 4 terminada: tu empresa funciona de punta a punta. Guarda tu archivo."
+ },
+ "steps": [
+  {
+   "id": "quote",
+   "title": {
+    "en": "Create a quotation",
+    "es": "Crea una cotización"
+   },
+   "text": {
+    "en": "In **Sales → New**, choose a customer.",
+    "es": "En **Ventas → Nuevo**, elige un cliente."
+   },
+   "route": "#/sales?filter=quotations",
+   "tour": "btn-new-quotation",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'createQuotation' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "short",
+   "title": {
+    "en": "Sell more than you have",
+    "es": "Vende más de lo que tienes"
+   },
+   "text": {
+    "en": "Add a line for **{{product}}** with a quantity larger than the stock on hand: the availability turns red.",
+    "es": "Agrega una línea de **{{product}}** con una cantidad mayor a la existencia: la disponibilidad se pone roja."
+   },
+   "tour": "btn-add-line",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM sale_line l JOIN sale_order o ON o.id = l.order_id JOIN stock_quant q ON q.product_id = l.product_id WHERE o.origin = 'manual' AND l.qty > q.on_hand",
+    "min": 1
+   }
+  },
+  {
+   "id": "confirm",
+   "title": {
+    "en": "Confirm the order",
+    "es": "Confirma el pedido"
+   },
+   "text": {
+    "en": "Click **Confirm**. A delivery (WH/OUT) is created and waits: there is not enough stock. The forecast went below the minimum.",
+    "es": "Haz clic en **Confirmar**. Se crea una entrega (WH/OUT) que espera: no hay suficiente inventario. El pronóstico bajó del mínimo."
+   },
+   "tour": "btn-confirm",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'confirmSalesOrder' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "repl",
+   "title": {
+    "en": "Replenish: Order once",
+    "es": "Reabastece: Pedir una vez"
+   },
+   "text": {
+    "en": "Open **Inventory → Replenishment**. Check the computation: To order = max − (forecast + on RFQs). Click **Order once**.",
+    "es": "Abre **Inventario → Reabastecimiento**. Verifica el cálculo: A pedir = máx − (pronóstico + en solicitudes). Haz clic en **Pedir una vez**."
+   },
+   "route": "#/inventory/replenishment",
+   "tour": "repl-list",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'orderReplenishment' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "po",
+   "title": {
+    "en": "Confirm the RFQ",
+    "es": "Confirma la solicitud de cotización"
+   },
+   "text": {
+    "en": "Open the RFQ in **Purchase** (the replenishment put the line on the cheapest vendor's RFQ) and **Confirm order**.",
+    "es": "Abre la solicitud en **Compras** (el reabastecimiento puso la línea en la solicitud del proveedor más barato) y **Confirma la orden**."
+   },
+   "route": "#/purchase",
+   "tour": "btn-confirm-po",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'confirmPurchaseOrder' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "clock",
+   "title": {
+    "en": "Wait for the truck",
+    "es": "Espera al camión"
+   },
+   "text": {
+    "en": "The receipt cannot be validated before the goods arrive. Use **+1 day** / **+1 week** in the top bar until the receipt shows *arrived*.",
+    "es": "La recepción no puede validarse antes de que llegue la mercancía. Usa **+1 día** / **+1 semana** en la barra superior hasta que la recepción diga *llegó*."
+   },
+   "tour": "btn-advance-day",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'advanceClock' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "receive",
+   "title": {
+    "en": "Validate the receipt (quality check)",
+    "es": "Valida la recepción (control de calidad)"
+   },
+   "text": {
+    "en": "Open the receipt (Inventory → Receipts), optionally reject 1 unit as defective, and **Validate**. The waiting delivery is reserved automatically.",
+    "es": "Abre la recepción (Inventario → Recepciones), opcionalmente rechaza 1 unidad defectuosa y **Valida**. La entrega en espera se reserva automáticamente."
+   },
+   "route": "#/inventory/transfers?type=in",
+   "tour": "btn-validate",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'validateReceipt' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "deliver",
+   "title": {
+    "en": "Validate the delivery",
+    "es": "Valida la entrega"
+   },
+   "text": {
+    "en": "Open your delivery (Inventory → Deliveries) — now *Ready* — and **Validate** it.",
+    "es": "Abre tu entrega (Inventario → Entregas) — ahora *Lista* — y **Valídala**."
+   },
+   "route": "#/inventory/transfers?type=out",
+   "tour": "btn-validate",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'validateDelivery' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "invoice",
+   "title": {
+    "en": "Invoice the customer",
+    "es": "Factura al cliente"
+   },
+   "text": {
+    "en": "On the sales order, **Create invoice**, then **Confirm** it: it gets a number and a due date.",
+    "es": "En el pedido de venta, **Crear factura** y luego **Confírmala**: recibe número y fecha de vencimiento."
+   },
+   "tour": "btn-post",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'postInvoice' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "collect",
+   "title": {
+    "en": "Register the customer payment",
+    "es": "Registra el pago del cliente"
+   },
+   "text": {
+    "en": "On the invoice, **Register payment**.",
+    "es": "En la factura, **Registrar pago**."
+   },
+   "tour": "btn-register-payment",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'customerPayment' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "bill",
+   "title": {
+    "en": "Record the vendor bill",
+    "es": "Registra la factura del proveedor"
+   },
+   "text": {
+    "en": "On the purchase order, **Create bill**, check the **Three-way match** tab (PO = receipt = bill?) and **Confirm** the bill.",
+    "es": "En la orden de compra, **Crear factura**, revisa la pestaña **Conciliación de tres vías** (¿OC = recepción = factura?) y **Confirma** la factura."
+   },
+   "route": "#/purchase",
+   "tour": "btn-create-bill",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'postBill' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "pay",
+   "title": {
+    "en": "Pay the supplier",
+    "es": "Paga al proveedor"
+   },
+   "text": {
+    "en": "On the bill, **Pay**. If the match failed, payment is blocked: reverse the bill instead.",
+    "es": "En la factura del proveedor, **Pagar**. Si la conciliación falló, el pago se bloquea: reversa la factura."
+   },
+   "tour": "btn-register-payment",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM event_log WHERE command = 'vendorPayment' AND actor = 'user'",
+    "min": 1
+   }
+  },
+  {
+   "id": "flow",
+   "title": {
+    "en": "See the whole chain",
+    "es": "Mira toda la cadena"
+   },
+   "text": {
+    "en": "Open **🔀 Flow**, choose your sales order and drag the replay slider: every arrow is a hand-off between modules (a row in doc_link).",
+    "es": "Abre **🔀 Flujo**, elige tu pedido de venta y arrastra el control de repetición: cada flecha es un traspaso entre módulos (una fila en doc_link)."
+   },
+   "route": "#/flow",
+   "tour": "flow-replay",
+   "check": {
+    "route": "^#/flow"
+   }
+  },
+  {
+   "id": "simulate",
+   "title": {
+    "en": "Simulate 4 weeks of business",
+    "es": "Simula 4 semanas de negocio"
+   },
+   "text": {
+    "en": "Click **⏩ Simulate** (4 weeks). Customers order, suppliers deliver (some late, some defective), invoices get paid. Then look at the KPI panel.",
+    "es": "Haz clic en **⏩ Simular** (4 semanas). Los clientes piden, los proveedores entregan (algunos tarde, algunos con defectos), las facturas se pagan. Luego mira el panel de KPI."
+   },
+   "tour": "btn-simulate",
+   "check": {
+    "sql": "SELECT CAST(value AS INTEGER) FROM settings WHERE key = 'weeks_simulated'",
+    "min": 4
+   }
+  },
+  {
+   "id": "incident",
+   "title": {
+    "en": "Handle the incident",
+    "es": "Atiende el incidente"
+   },
+   "text": {
+    "en": "In **⚡ Incidents**, apply *Incident 4 — demand surge + supplier delay*, simulate 2–4 more weeks, and answer its four questions.",
+    "es": "En **⚡ Incidentes**, aplica *Incidente 4 — aumento de demanda + retraso del proveedor*, simula 2–4 semanas más y responde sus cuatro preguntas."
+   },
+   "route": "#/incidents",
+   "check": {
+    "sql": "SELECT COUNT(*) FROM challenge_answer a JOIN challenge c ON c.id = a.challenge_id WHERE c.pack_id = 's4-surge'",
+    "min": 4
+   }
+  },
+  {
+   "id": "checkpoint",
+   "title": {
+    "en": "Check Session 4",
+    "es": "Revisa la Sesión 4"
+   },
+   "text": {
+    "en": "Open **✅ Checkpoints**: Session 4 should be complete.",
+    "es": "Abre **✅ Puntos de control**: la Sesión 4 debe estar completa."
+   },
+   "route": "#/deliverable",
+   "check": {
+    "route": "^#/deliverable"
+   }
+  },
+  {
+   "id": "save",
+   "title": {
+    "en": "Save your company file",
+    "es": "Guarda el archivo de tu empresa"
+   },
+   "text": {
+    "en": "Click **💾 Save** (top right). Chrome/Edge: choose a folder once, then Save writes to the same file. Safari/Firefox: the file is downloaded — keep the newest one. Hand in this `.eduerp` file.",
+    "es": "Haz clic en **💾 Guardar** (arriba a la derecha). Chrome/Edge: elige una carpeta una vez y luego Guardar escribe en el mismo archivo. Safari/Firefox: el archivo se descarga — conserva el más reciente. Entrega este archivo `.eduerp`."
+   },
+   "tour": "btn-save",
+   "check": {
+    "manual": true
+   }
+  }
+ ]
+}

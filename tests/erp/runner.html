@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>EduERP domain tests</title>
+  <script src="../../website/shared/vendor/sql-wasm.js"></script>
+  <script src="../../website/shared/vendor/xlsx.full.min.js"></script>
+  <style>body{font:14px system-ui;margin:20px} .ok{color:green} .ko{color:#b00} pre{white-space:pre-wrap;font-size:12px}</style>
+</head>
+<body>
+  <h1>EduERP domain tests</h1>
+  <div id="out">running…</div>
+  <script type="module">
+    import { run } from "./harness.js";
+    import "./domain.test.js";
+    const results = await run();
+    window.__results = results;
+    const fails = results.filter((r) => !r.ok);
+    document.getElementById("out").innerHTML =
+      `<p><b>${results.length - fails.length}/${results.length} passed</b></p>` +
+      results.map((r) => `<div class="${r.ok ? "ok" : "ko"}">${r.ok ? "✓" : "✗"} ${r.name} <small>(${r.ms} ms)</small>${r.ok ? "" : `<pre>${r.error.replace(/</g, "&lt;")}</pre>`}</div>`).join("");
+  </script>
+</body>
+</html>

@@ -17,6 +17,7 @@ and no sign-in.
 | [🧬 GA Word Game](https://vincentalboyer.github.io/Course-Apps/ga-wordgame/) | Genetic algorithms |
 | [🔀 Tabu Search: The Grid Game](https://vincentalboyer.github.io/Course-Apps/tabu-search/) | Tabu search |
 | [⛰️ Peak and Valley](https://vincentalboyer.github.io/Course-Apps/peak-and-valley/) | Exhaustive vs. local search vs. greedy |
+| [🏭 EduERP](https://vincentalboyer.github.io/Course-Apps/erp/) | A teaching ERP (CRM, SRM, sales, inventory, purchasing, invoicing) on one SQLite database; [student set-up guide](https://vincentalboyer.github.io/Course-Apps/erp/guide.html) |
 
 Source and details are in [`website/`](website).
 
@@ -47,6 +48,8 @@ does and how to run it.
 
 ```text
 website/          the maintained website (GitHub Pages)
+tests/erp/        EduERP tests (Playwright: Chromium, WebKit, Firefox)
+tools/erp/        builds EduERP's static sample workbooks
 streamlit-apps/   Streamlit apps, no longer maintained
   Archive/        older, retired apps
   tests/          tests for the Streamlit game logic
@@ -59,5 +62,6 @@ Greedy_BinPacking_App/   Streamlit bin packing app, no longer maintained;
 © 2026 Vincent Boyer. Licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/); full text in [LICENSE](LICENSE).
 You may share and adapt these apps for non-commercial purposes, with credit, under the same license.
 Third-party libraries keep their own licenses: `website/shared/vendor/plotly-basic.min.js` (Plotly.js, MIT) and
-`website/shared/vendor/xlsx.full.min.js` (SheetJS Community Edition, Apache 2.0).
+`website/shared/vendor/xlsx.full.min.js` (SheetJS Community Edition, Apache 2.0) and
+`website/shared/vendor/sql-wasm.js` / `sql-wasm.wasm` (sql.js, MIT; SQLite is public domain).
 Versions published before November 26, 2026 were released under the MIT License.
