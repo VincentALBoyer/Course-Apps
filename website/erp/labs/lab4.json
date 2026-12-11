@@ -1,6 +1,5 @@
 {
  "id": "lab4",
- "session": 4,
  "title": {
   "en": "Lab 4 — The full pipeline: order to cash and procure to pay",
   "es": "Lab 4 — El flujo completo: de pedido a cobro y de compra a pago"
@@ -17,8 +16,8 @@
   "product": "SELECT p.code FROM product p JOIN reorder_rule r ON r.product_id = p.id ORDER BY p.code LIMIT 1"
  },
  "outro": {
-  "en": "Session 4 done: your company runs end to end. Save your file.",
-  "es": "Sesión 4 terminada: tu empresa funciona de punta a punta. Guarda tu archivo."
+  "en": "Lab 4 done: your company runs end to end. Save your file.",
+  "es": "Lab 4 terminado: tu empresa funciona de punta a punta. Guarda tu archivo."
  },
  "steps": [
   {
@@ -270,12 +269,12 @@
   {
    "id": "checkpoint",
    "title": {
-    "en": "Check Session 4",
-    "es": "Revisa la Sesión 4"
+    "en": "Check operations",
+    "es": "Revisa la operación"
    },
    "text": {
-    "en": "Open **✅ Checkpoints**: Session 4 should be complete.",
-    "es": "Abre **✅ Puntos de control**: la Sesión 4 debe estar completa."
+    "en": "Open **✅ Checkpoints**: *Operations (full pipeline)* should be complete.",
+    "es": "Abre **✅ Puntos de control**: *Operación (proceso completo)* debe estar completa."
    },
    "route": "#/deliverable",
    "check": {

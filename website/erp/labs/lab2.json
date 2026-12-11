@@ -1,51 +1,48 @@
 {
  "id": "lab2",
- "session": 2,
  "title": {
   "en": "Lab 2 — SRM: suppliers, prices and sourcing decisions",
   "es": "Lab 2 — SRM: proveedores, precios y decisiones de abastecimiento"
  },
  "summary": {
-  "en": "Import suppliers and vendor prices, find the product without a supplier, classify suppliers (Kraljic), compare offers and justify a choice.",
-  "es": "Importa proveedores y precios, encuentra el producto sin proveedor, clasifica proveedores (Kraljic), compara ofertas y justifica una elección."
+  "en": "Import your suppliers, product costs and the supplier price list from the raw data, then compare suppliers and justify a sourcing decision.",
+  "es": "Importa tus proveedores, los costos de los productos y la lista de precios de proveedores desde los datos crudos; luego compara proveedores y justifica una decisión de abastecimiento."
  },
  "intro": {
   "en": "Purchasing completes the product record: cost and suppliers. Supplier data also has problems — find them before they break replenishment.",
   "es": "Compras completa el registro del producto: costo y proveedores. Los datos de proveedores también tienen problemas — encuéntralos antes de que rompan el reabastecimiento."
  },
  "outro": {
-  "en": "Session 2 done. Save your file.",
-  "es": "Sesión 2 terminada. Guarda tu archivo."
+  "en": "Lab 2 done. Save your file.",
+  "es": "Lab 2 terminado. Guarda tu archivo."
  },
  "steps": [
   {
    "id": "dl",
    "title": {
-    "en": "Download the SRM workbook",
-    "es": "Descarga el libro de SRM"
+    "en": "Get the Suppliers template",
+    "es": "Obtén la plantilla de Proveedores"
    },
    "text": {
-    "en": "In **Import → Setup workbooks**, download the *Session 2 — SRM set-up* workbook. Read its README. Click Done.",
-    "es": "En **Importar → Libros de configuración**, descarga el libro *Sesión 2 — configuración SRM*. Lee su README. Haz clic en Listo."
+    "en": "Open **Purchase → Vendors** and click **⬆ Import**. Download the template and read its Guideline.",
+    "es": "Abre **Compras → Proveedores** y haz clic en **⬆ Importar**. Descarga la plantilla y lee su Guía."
    },
-   "route": "#/import/workbooks",
-   "tour": "btn-wb-srm",
+   "route": "#/purchase/vendors",
+   "tour": "btn-import",
    "check": {
-    "manual": true
+    "route": "^#/import/suppliers"
    }
   },
   {
    "id": "suppliers",
    "title": {
-    "en": "Import Suppliers",
-    "es": "Importa Suppliers"
+    "en": "Import your suppliers",
+    "es": "Importa tus proveedores"
    },
    "text": {
-    "en": "Upload srm_setup.xlsx and import the **Suppliers** sheet (Test, then Import). Reliability and defect % come from a supplier audit.",
-    "es": "Sube srm_setup.xlsx e importa la hoja **Suppliers** (Probar y luego Importar). La confiabilidad y el % de defectos vienen de una auditoría."
+    "en": "Fill the template from *Proveedores*. *Crédito (días)* must become a payment-term code (30 → 30D, 0 → IMM). Reliability and defect % come from a supplier audit. Test, then Import.",
+    "es": "Llena la plantilla desde *Proveedores*. *Crédito (días)* debe convertirse en un código de condición de pago (30 → 30D, 0 → IMM). La confiabilidad y el % de defectos vienen de una auditoría de proveedores. Prueba y luego importa."
    },
-   "route": "#/import",
-   "tour": "import-upload",
    "check": {
     "sql": "SELECT COUNT(*) FROM partner WHERE is_vendor = 1",
     "min": 4
@@ -54,14 +51,14 @@
   {
    "id": "costs",
    "title": {
-    "en": "Import ProductsPurchasing (costs)",
-    "es": "Importa ProductsPurchasing (costos)"
+    "en": "Import the product costs",
+    "es": "Importa los costos de los productos"
    },
    "text": {
-    "en": "Import the **ProductsPurchasing** sheet. Read the warnings: one product now costs more than its sale price. Note it — you will decide what to do.",
-    "es": "Importa la hoja **ProductsPurchasing**. Lee las advertencias: un producto ahora cuesta más que su precio de venta. Anótalo — decidirás qué hacer."
+    "en": "In **Products → ⬆ Import → Products (purchasing view)**, fill product code, cost (*Costo estándar*) and can be purchased from *Catálogo*. Read the warnings: one product now costs more than its sale price. Note it — you will decide what to do.",
+    "es": "En **Productos → ⬆ Importar → Productos (vista de compras)**, llena clave de producto, costo (*Costo estándar*) y se puede comprar desde *Catálogo*. Lee las advertencias: un producto ahora cuesta más que su precio de venta. Anótalo: decidirás qué hacer."
    },
-   "tour": "import-test",
+   "route": "#/products",
    "check": {
     "sql": "SELECT COUNT(*) FROM product WHERE view_purchase = 1",
     "min": 8
@@ -70,14 +67,14 @@
   {
    "id": "prices",
    "title": {
-    "en": "Import VendorPrices",
-    "es": "Importa VendorPrices"
+    "en": "Import the supplier price list",
+    "es": "Importa la lista de precios de proveedores"
    },
    "text": {
-    "en": "Import **VendorPrices**. One row refers to a product code that does not exist: choose *Skip the row* (or fix the code), Test again and Import.",
-    "es": "Importa **VendorPrices**. Una fila se refiere a un código de producto que no existe: elige *Omitir la fila* (o corrige el código), prueba de nuevo e importa."
+    "en": "In **Purchase → Vendor prices → ⬆ Import**, fill the template from *Lista de precios*. Suppliers are written by name (an exact name works, or use the code); lead times are text (\"7 días\") but the template needs a number. One row refers to a product code that does not exist: fix it or choose *Skip the row*, Test again and Import.",
+    "es": "En **Compras → Precios de proveedor → ⬆ Importar**, llena la plantilla desde *Lista de precios*. Los proveedores están por nombre (sirve el nombre exacto, o usa la clave); los tiempos de entrega son texto (\"7 días\") pero la plantilla necesita un número. Una fila se refiere a una clave de producto que no existe: corrígela o elige *Omitir la fila*, prueba de nuevo e importa."
    },
-   "tour": "import-policies",
+   "route": "#/purchase/prices",
    "check": {
     "sql": "SELECT COUNT(*) FROM vendor_price",
     "min": 8

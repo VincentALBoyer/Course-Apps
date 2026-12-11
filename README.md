@@ -49,7 +49,7 @@ does and how to run it.
 ```text
 website/          the maintained website (GitHub Pages)
 tests/erp/        EduERP tests (Playwright: Chromium, WebKit, Firefox)
-tools/erp/        builds EduERP's static sample workbooks
+tools/erp/        builds EduERP's static samples (raw data, import templates)
 streamlit-apps/   Streamlit apps, no longer maintained
   Archive/        older, retired apps
   tests/          tests for the Streamlit game logic

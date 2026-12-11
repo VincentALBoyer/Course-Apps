@@ -5,7 +5,7 @@ import { t } from "../../core/i18n.js?v=dev";
 import { fmtMoney, fmtDate, fmtNum, fmtPct, toCents } from "../../core/util.js?v=dev";
 import * as D from "../../domain/index.js?v=dev";
 import { vs } from "../ctx.js?v=dev";
-import { controlPanel, btn, listView, badge, smartButtons, fieldGrid, notebook, kpiTile, section } from "../components.js?v=dev";
+import { controlPanel, btn, importButton, listView, badge, smartButtons, fieldGrid, notebook, kpiTile, section } from "../components.js?v=dev";
 import { textIn, numIn, moneyIn, selectIn, checkIn } from "../inputs.js?v=dev";
 import { chatter, dataTab } from "../behind.js?v=dev";
 
@@ -32,7 +32,7 @@ export function productList(ctx) {
   const rows = S.all(`SELECT p.*, COALESCE(q.on_hand, 0) AS on_hand, (SELECT COUNT(*) FROM vendor_price WHERE product_id = p.id) AS n_vendors FROM product p LEFT JOIN stock_quant q ON q.product_id = p.id ORDER BY p.active DESC, p.code`)
     .filter((r) => !search || `${r.code} ${r.name} ${r.category || ""}`.toLowerCase().includes(search.toLowerCase()));
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Products") }], buttons: [btn(t("New"), () => newProduct(ctx), { primary: true, tour: "btn-new-product" })],
+    controlPanel({ crumbs: [{ label: t("Products") }], buttons: [btn(t("New"), () => newProduct(ctx), { primary: true, tour: "btn-new-product" }), importButton(["products_sales", "products_purchase", "products_inventory"])],
       search: { value: search, onInput: (v) => { ctx.view["pr.search"] = v; ctx.refresh(); } } }),
     listView({
       tour: "products-list", rowTour: (r) => `prod-${r.code}`, rowClass: (r) => (r.active ? null : "muted"),
@@ -43,7 +43,7 @@ export function productList(ctx) {
         { key: "n_vendors", label: t("Vendors") }, { key: "view_sales", label: t("Views"), text: true, fmt: (v, r) => viewDots(r) },
         { key: "source", label: t("Source"), text: true, fmt: (v) => t(v) },
       ],
-      rows, onOpen: (r) => (location.hash = `#/products/${r.id}`), empty: t("No product yet. Import your Products sheet (Session 1) or click New."),
+      rows, onOpen: (r) => (location.hash = `#/products/${r.id}`), empty: t("No product yet. Click ⬆ Import (template + your raw data) or New."),
     }));
 }
 
@@ -126,7 +126,7 @@ export function quality(ctx) {
   return h("div", null,
     controlPanel({ crumbs: [{ label: t("Data quality") }] }),
     h("div", { class: "tiles" }, kpiTile(t("Data-quality score"), `${dq.score} / 100`, { tone: dq.score >= D.DQ_TARGET ? "good" : dq.score >= 70 ? "warn" : "bad", sub: t("{p} of {n} checks pass", { p: dq.pass, n: dq.total }), tour: "dq-score" })),
-    h("p", { class: "muted small" }, t("Bad master data breaks the processes later: a product without a vendor cannot be replenished, a wrong email loses a customer. Session 3 needs a score ≥ 95.")),
+    h("p", { class: "muted small" }, t("Bad master data breaks the processes later: a product without a vendor cannot be replenished, a wrong email loses a customer. The ERP set-up checkpoint needs a score ≥ 95.")),
     h("div", { class: "table-wrap" }, h("table", { class: "lines", data: { tour: "dq-table" } },
       h("thead", null, h("tr", null, h("th", { class: "text" }, t("Check")), h("th", null, t("Pass")), h("th", null, t("Issues")), h("th", { class: "text" }, t("Where to fix")))),
       h("tbody", null, dq.checks.map((c) => [

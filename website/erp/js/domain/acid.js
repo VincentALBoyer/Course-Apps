@@ -1,4 +1,4 @@
-/* ACID demo (session 2/3): simulate a crash in the middle of a goods
+/* ACID demo: simulate a crash in the middle of a goods
  * receipt, on a sandbox copy of the company. With a transaction the
  * half-done work is rolled back (consistent); without one, stock goes up
  * but the purchase order and the receipt are not updated (inconsistent). */

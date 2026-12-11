@@ -1,17 +1,16 @@
 {
  "id": "lab5",
- "session": 5,
  "title": {
-  "en": "Lab 5 — SQL, KPIs and Power BI",
-  "es": "Lab 5 — SQL, KPI y Power BI"
+  "en": "Lab 5 — Your data, KPIs and Power BI",
+  "es": "Lab 5 — Tus datos, KPI y Power BI"
  },
  "summary": {
-  "en": "Query your own database, recompute the KPIs, export a star schema for Power BI and an event log for process mining.",
-  "es": "Consulta tu propia base de datos, recalcula los KPI, exporta un esquema estrella para Power BI y un registro de eventos para minería de procesos."
+  "en": "Browse your own database, read how each KPI is computed, export a star schema for Power BI and an event log for process mining.",
+  "es": "Explora tu propia base de datos, lee cómo se calcula cada KPI, exporta un esquema estrella para Power BI y un registro de eventos para minería de procesos."
  },
  "intro": {
-  "en": "Your company is a SQLite database. Everything the screens show can be computed with SQL — and checked.",
-  "es": "Tu empresa es una base de datos SQLite. Todo lo que muestran las pantallas puede calcularse con SQL — y verificarse."
+  "en": "Your company is a SQLite database: every screen reads and writes its tables. You can look at them, follow the links between them, and check every number.",
+  "es": "Tu empresa es una base de datos SQLite: cada pantalla lee y escribe sus tablas. Puedes verlas, seguir los vínculos entre ellas y verificar cada número."
  },
  "outro": {
   "en": "Done. Generate your deliverable and hand in your .eduerp file.",
@@ -19,35 +18,35 @@
  },
  "steps": [
   {
-   "id": "console",
+   "id": "tables",
    "title": {
-    "en": "Open the SQL console",
-    "es": "Abre la consola SQL"
+    "en": "Browse your tables",
+    "es": "Explora tus tablas"
    },
    "text": {
-    "en": "Open **🗄️ SQL**, click an example and run it (▶ or Ctrl/⌘ + Enter). Explore the tables on the right.",
-    "es": "Abre **🗄️ SQL**, haz clic en un ejemplo y ejecútalo (▶ o Ctrl/⌘ + Enter). Explora las tablas a la derecha."
+    "en": "Open **🗄️ Database → Tables** and pick *sale_order*. Click a value with **→** (for example a *partner_id*): you jump to the linked row of another table. Below it, *Rows that point to this one* shows the other direction.",
+    "es": "Abre **🗄️ Base de datos → Tablas** y elige *sale_order*. Haz clic en un valor con **→** (por ejemplo un *partner_id*): saltas a la fila vinculada de otra tabla. Debajo, *Filas que apuntan a esta* muestra la otra dirección."
+   },
+   "route": "#/sql/tables/sale_order",
+   "tour": "tb-list",
+   "check": {
+    "route": "^#/sql/tables/\\w+\\?"
+   }
+  },
+  {
+   "id": "console",
+   "title": {
+    "en": "Run an example query",
+    "es": "Ejecuta una consulta de ejemplo"
+   },
+   "text": {
+    "en": "Open **Database → SQL console**, click an example and run it (▶ or Ctrl/⌘ + Enter). You do not need to write SQL: read how the example joins two tables and compare with what you saw in Tables.",
+    "es": "Abre **Base de datos → Consola SQL**, haz clic en un ejemplo y ejecútalo (▶ o Ctrl/⌘ + Enter). No necesitas escribir SQL: lee cómo el ejemplo une dos tablas y compáralo con lo que viste en Tablas."
    },
    "route": "#/sql",
    "tour": "sql-schema",
    "check": {
     "route": "^#/sql$"
-   }
-  },
-  {
-   "id": "setA",
-   "title": {
-    "en": "SQL set A (master data)",
-    "es": "Serie SQL A (datos maestros)"
-   },
-   "text": {
-    "en": "Answer the 6 questions of **SQL set A** and **Save answer** for each. Money is stored in cents: divide by 100.0.",
-    "es": "Responde las 6 preguntas de la **Serie SQL A** y **Guarda la respuesta** de cada una. El dinero está en centavos: divide entre 100.0."
-   },
-   "route": "#/sql/set/A",
-   "check": {
-    "sql": "SELECT COUNT(*) FROM sql_answer WHERE set_id = 'A'",
-    "min": 6
    }
   },
   {
@@ -64,22 +63,6 @@
    "tour": "kpi-formula-dio",
    "check": {
     "manual": true
-   }
-  },
-  {
-   "id": "setB",
-   "title": {
-    "en": "SQL set B (KPIs)",
-    "es": "Serie SQL B (KPI)"
-   },
-   "text": {
-    "en": "Answer the 8 questions of **SQL set B**: your results must match the KPI panel.",
-    "es": "Responde las 8 preguntas de la **Serie SQL B**: tus resultados deben coincidir con el panel de KPI."
-   },
-   "route": "#/sql/set/B",
-   "check": {
-    "sql": "SELECT COUNT(*) FROM sql_answer WHERE set_id = 'B'",
-    "min": 8
    }
   },
   {

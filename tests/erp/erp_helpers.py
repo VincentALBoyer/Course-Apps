@@ -65,13 +65,26 @@ def modal_button(page, text):
     page.wait_for_timeout(150)
 
 
-def create_company(page, student_id, *, name="", industry="furniture", level=0):
+def create_company(page, student_id, *, name="", industry="furniture", company="Mi Empresa SA de CV"):
+    """The welcome form: the student types the company name, picks an industry
+    and enters their ID. The company starts empty (the workbooks come next)."""
+    page.fill("#w-company", company)
     page.fill("#w-sid", student_id)
     if name:
         page.fill("#w-sname", name)
     page.select_option("#w-industry", industry)
-    page.select_option("#w-start", str(level))
     click(page, "w-create")
+    page.wait_for_function("() => window.__erp.ctx.S")
+
+
+def open_company_at_stage(page, student_id, *, name="", industry="furniture", company="", stage=3):
+    """What the instructor's catch-up file gives (checker → Rebuild): a company
+    at a later set-up stage (1 CRM, 2 CRM + SRM, 3 set-up complete)."""
+    page.evaluate("""([sid, name, industry, company, stage]) => {
+      const { ctx, D, Store } = window.__erp;
+      ctx.openCompany(D.companyAtStage(new Store(ctx.SQL), { industry, studentId: sid, studentName: name, companyName: company, stage }), { dirty: true });
+      location.hash = '#/';
+    }""", [student_id, name, industry, company, stage])
     page.wait_for_function("() => window.__erp.ctx.S")
 
 
@@ -128,72 +141,143 @@ def verify_file(path):
 
 
 # ── student flows (used by the tests and the instructor build script) ────
-def import_workbook(page, path, fix=None):
-    """Upload a workbook on the Import page and import every sheet in order.
-    `fix(sheet, results_text)` may change mappings/policies before Import.
-    Returns the list of sheets imported."""
+# Where each import is started from: (section route, tour id of the ⬆ Import menu item or None).
+IMPORT_FROM = {
+    "customers": ("#/crm/customers", None), "products_sales": ("#/products", "import-products_sales"),
+    "opportunities": ("#/crm", None), "suppliers": ("#/purchase/vendors", None),
+    "products_purchase": ("#/products", "import-products_purchase"), "vendor_prices": ("#/purchase/prices", None),
+    "products_inventory": ("#/products", "import-products_inventory"), "stock": ("#/inventory/count", None),
+    "reorder_rules": ("#/inventory/rules", None), "payment_terms": ("#/import", "goto-import-payment_terms"),
+}
+IMPORT_ORDER = list(IMPORT_FROM)
+
+
+def open_import(page, entity):
+    """Open the import screen of `entity` from its section, like a student (⬆ Import)."""
+    route, item = IMPORT_FROM[entity]
+    go(page, route)
+    if entity == "payment_terms":
+        click(page, item)
+    else:
+        click(page, "btn-import")
+        if item:
+            click(page, item)
+    page.wait_for_function("h => location.hash === h", arg=f"#/import/{entity}")
+
+
+def download_raw_data(page, dest_dir):
     go(page, "#/import")
+    return download(page, lambda: click(page, "btn-raw-data"), dest_dir)
+
+
+def download_template(page, entity, dest_dir, kind="xlsx"):
+    open_import(page, entity)
+    return download(page, lambda: click(page, "btn-template" if kind == "xlsx" else "btn-template-csv"), dest_dir)
+
+
+def import_file(page, entity, path, fix=None, *, sheet=None):
+    """Upload a file on the import screen of `entity`, Test, let `fix(results_text)`
+    change mappings/policies, check the test is green, Import. Returns the results text."""
+    open_import(page, entity)
     page.set_input_files("[data-tour='import-file']", str(path))
-    page.wait_for_function("n => document.querySelector('[data-tour=\"import-sheets\"]') && document.querySelector('#main').innerText.includes(n)", arg=Path(path).name)
-    seen = []
-    for _ in range(10):
-        sheet = page.inner_text(".sheet-tabs .chip.active").replace("✓", "").strip()
-        if sheet in seen:
-            break
-        seen.append(sheet)
-        click(page, "import-test")
+    page.wait_for_selector("[data-tour='import-mapping']")
+    if sheet:
+        click(page, f"sheet-{sheet}")
+    click(page, "import-test")
+    text = page.inner_text("[data-tour='import-results']")
+    if fix:
+        fix(text)
         text = page.inner_text("[data-tour='import-results']")
-        if fix:
-            fix(sheet, text)
-            text = page.inner_text("[data-tour='import-results']")
-        assert text.strip().startswith("✓"), f"{sheet}: {text[:400]}"  # "Everything seems valid" / "Todo parece válido"
-        click(page, "import-run")
-        page.wait_for_timeout(200)
-    return seen
+    assert text.strip().startswith("✓"), f"{entity}: {text[:500]}"  # "Everything seems valid" / "Todo parece válido"
+    click(page, "import-run")
+    page.wait_for_selector("[data-tour='import-done']")
+    return text
 
 
-def setup_fixers(page):
-    """What a student does with the planted problems of each workbook, in the import screen."""
-    def crm(sheet, text):
-        if sheet == "Customers":
-            assert ("is mapped from 2 columns" in text and "not a valid email" in text) or ("está mapeado desde 2 columnas" in text and "no es un correo electrónico válido" in text), text
-            page.select_option("[data-tour='map-company']", "")
-            click(page, "import-test")
-            page.select_option("[data-tour='policy-email']", "empty")
-            page.wait_for_timeout(150)
-        if sheet == "Opportunities":
-            assert "Proposal" in text, text  # the unknown stage
-            page.select_option("[data-tour='policy-stage_id']", "empty")
-            page.wait_for_timeout(150)
-
-    def srm(sheet, text):
-        if sheet == "VendorPrices":
-            assert "No matching record found" in text or "No se encontró ningún registro" in text, text
-            page.select_option("[data-tour='policy-product_id']", "skip")
-            page.wait_for_timeout(150)
-
-    def erp(sheet, text):
-        if sheet == "Stock":
-            assert '"Stock"' in text, text
-            page.select_option("[data-tour='policy-location_id']", "empty")
-            page.wait_for_timeout(150)
-    return {"crm": crm, "srm": srm, "erp": erp}
+# ── the student's Excel work: raw data → the import templates ────────────
+LIFE = {"Prospecto": "prospect", "Activo": "active", "En riesgo": "at_risk", "Perdido": "lost"}
+STAGE = {"Nuevo": "New", "Calificado": "Qualified", "Propuesta": "Proposition", "Ganado": "Won"}
+YES = {"Sí": 1, "Si": 1, "No": 0}
 
 
-def fix_reorder_rules(src, dst):
-    """min > max cannot be imported: fix it in the file (as in Excel), save a copy."""
+def _rows(wb, sheet):
+    values = list(wb[sheet].values)
+    head = [str(h).strip() for h in values[0]]
+    return [dict(zip(head, r)) for r in values[1:] if any(v not in (None, "") for v in r)]
+
+
+def raw_to_template_rows(raw_path, *, fix_errors=False):
+    """What a student does in Excel: copy each raw sheet into the template's
+    columns and convert the values (statuses and stages to the ERP's values,
+    "30 días" → the term code, "7 días" → 7…). With fix_errors, the planted
+    data errors are also corrected in the file; without, they are left for
+    the import Test to find. Returns {entity: [template row dicts]}."""
     import openpyxl
-    wb = openpyxl.load_workbook(src)
-    for row in wb["ReorderRules"].iter_rows(min_row=2):
-        if row[1].value > row[2].value:
-            row[1].value, row[2].value = row[2].value, row[1].value
-    wb.save(dst)
-    return dst
+    wb = openpyxl.load_workbook(raw_path, data_only=True)
+    terms = _rows(wb, "Condiciones de pago")
+    term_by_name = {t["Descripción"]: t["Código"] for t in terms}
+    term_by_days = {t["Días"]: t["Código"] for t in terms}
+    clientes = _rows(wb, "Clientes")
+    if fix_errors:
+        seen, keep = set(), []
+        for c in clientes:  # the duplicate customer (same name, new number) is dropped
+            if c["Razón social"] in seen:
+                continue
+            seen.add(c["Razón social"])
+            keep.append(c)
+        clientes = keep
+    out = {}
+    out["customers"] = [{
+        "code": c["No. cliente"], "name": c["Razón social"],
+        "email": c["Correo electrónico"].replace("@@", "@") if fix_errors else c["Correo electrónico"],
+        "phone": c["Teléfono"], "city": c["Ciudad"], "rfc": c["RFC"], "segment": c["Segmento"], "lifecycle_stage": LIFE[c["Estatus"]],
+        "avg_qty_week": c["Piezas por semana (prom.)"], "variability_cv": c["Variabilidad (CV)"], "payment_delay_days": c["Días promedio de pago"],
+        "payment_term": term_by_name[c["Condición de pago"]]} for c in clientes]
+    cat = _rows(wb, "Catálogo")
+    out["products_sales"] = [{"code": p["Clave"], "name": p["Descripción"], "category": p["Línea"], "uom": p["Unidad"], "sale_price": p["Precio de lista"],
+                              "can_sell": YES[p["Se vende"]], "demand_weight": p["Popularidad"]} for p in cat]
+    out["opportunities"] = [{"name": o["Oportunidad"], "customer": o["Cliente"], "expected_revenue": o["Monto estimado"], "stage": STAGE[o["Etapa"]],
+                             "expected_close": o["Cierre estimado"]} for o in _rows(wb, "Oportunidades")]
+    out["suppliers"] = [{"code": v["Clave"], "name": v["Proveedor"], "email": v["Correo"], "phone": v["Teléfono"], "city": v["Ciudad"], "rfc": v["RFC"],
+                         "kraljic_impact": v["Impacto en utilidad (1-5)"], "kraljic_risk": v["Riesgo de suministro (1-5)"], "payment_term": term_by_days[v["Crédito (días)"]],
+                         "reliability_pct": v["% entregas a tiempo"], "defect_pct": v["% piezas rechazadas"]} for v in _rows(wb, "Proveedores")]
+    out["products_purchase"] = [{"product": p["Clave"], "cost": round(p["Precio de lista"] * 0.7) if fix_errors and p["Costo estándar"] >= p["Precio de lista"] else p["Costo estándar"],
+                                 "can_purchase": YES[p["Se compra"]]} for p in cat]
+    codes = {p["Clave"] for p in cat}
+    precios = _rows(wb, "Lista de precios")
+    if fix_errors:
+        precios = [x for x in precios if x["Clave producto"] in codes]
+    out["vendor_prices"] = [{"supplier": x["Proveedor"], "product": x["Clave producto"], "price": x["Precio unitario"], "min_qty": x["Pedido mínimo"],
+                             "lead_time_days": int(str(x["Tiempo de entrega"]).split()[0])} for x in precios]
+    out["products_inventory"] = [{"product": p["Clave"], "track_inventory": YES[p["Inventariable"]], "cost_method": "standard"} for p in cat]
+    out["stock"] = [{"product": x["Clave"], "location": "WH/Stock" if fix_errors else x["Ubicación"], "counted_qty": x["Cantidad contada"]} for x in _rows(wb, "Conteo físico")]
+    out["reorder_rules"] = [{"product": x["Clave"], "min_qty": min(x["Mínimo"], x["Máximo"]) if fix_errors else x["Mínimo"],
+                             "max_qty": max(x["Mínimo"], x["Máximo"]) if fix_errors else x["Máximo"], "auto": 0} for x in _rows(wb, "Mín y máx")]
+    out["payment_terms"] = [{"code": x["Código"], "name": x["Descripción"], "days": x["Días"]} for x in terms]
+    return out
 
 
-def download_workbooks(page, dest_dir):
-    go(page, "#/import/workbooks")
-    return {part: download(page, lambda p=part: click(page, f"btn-wb-{p}"), dest_dir) for part in ["crm", "srm", "erp"]}
+def fill_template(template_path, rows, dest):
+    """Write the rows under the template's header row (first sheet), keep the Guideline sheet, save as dest (.xlsx or .csv)."""
+    import openpyxl
+    wb = openpyxl.load_workbook(template_path)
+    ws = wb.worksheets[0]
+    head = [c.value for c in ws[1]]
+    unknown = set(rows[0]) - set(head) if rows else set()
+    assert not unknown, f"columns not in the template {template_path.name}: {unknown}"
+    for r in rows:
+        ws.append([r.get(h) for h in head])
+    dest = Path(dest)
+    if dest.suffix == ".csv":
+        import csv
+        with open(dest, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            w.writerow(head)
+            for r in rows:
+                w.writerow(["" if r.get(h) is None else r.get(h) for h in head])
+    else:
+        wb.save(dest)
+    return dest
 
 
 def apply_physical_inventory(page):
@@ -223,7 +307,7 @@ def wait_sql(page, query, expected):
 
 
 def pipeline_by_hand(page):
-    """Session 4: opportunity → quotation → order with a shortage → replenishment →
+    """Operations: opportunity → quotation → order with a shortage → replenishment →
     PO → receipt → delivery → invoice → payment, and the vendor bill → payment.
     Everything through the screens. Returns the ids of the documents."""
     prod = sql(page, "SELECT p.id, p.code, q.on_hand FROM product p JOIN stock_quant q ON q.product_id = p.id JOIN reorder_rule r ON r.product_id = p.id "

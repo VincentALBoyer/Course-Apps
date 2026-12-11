@@ -177,7 +177,9 @@ td.warn-cell { background: var(--warn-bg); }
 .in.title { font-size: 1.5rem; font-weight: 700; }
 .in.num, input.num { width: 110px; text-align: right; }
 select.in { width: auto; max-width: 100%; }
-.ribbon { position: absolute; right: 16px; top: 16px; padding: 4px 16px; font-weight: 800; letter-spacing: 0.06em; border-radius: 4px; transform: rotate(4deg); }
+/* Status stamp (PAID, WON, ARCHIVED…): beside the title, under the smart buttons (never on top of them). */
+.ribbon { float: right; margin: 8px 4px 0 16px; padding: 4px 16px; font-weight: 800; letter-spacing: 0.06em; border-radius: 4px; transform: rotate(4deg); }
+.ribbon + .doc-title { min-height: 2.2rem; }
 .ribbon-won, .ribbon-paid { background: var(--b-green); color: var(--b-green-t); }
 .ribbon-lost { background: var(--b-red); color: var(--b-red-t); }
 .ribbon-partial { background: var(--b-blue); color: var(--b-blue-t); }
@@ -422,3 +424,29 @@ pre.sql-small { margin: 0; white-space: pre-wrap; font-size: 12px; max-width: 76
   .erp-top, .side, .cp-buttons, .statusbar .sb-actions, .chatter { display: none !important; }
   .erp-main { padding: 0; }
 }
+
+/* Database → Tables: browse any table without SQL. */
+.tb-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .tb-layout { grid-template-columns: 1fr; } .tb-list { max-height: 30vh; } }
+.tb-list ul { list-style: none; padding-left: 4px; margin: 2px 0 8px; }
+.tb-list li { margin: 1px 0; }
+.tb-list a { color: var(--text); text-decoration: none; border-radius: 4px; padding: 1px 4px; }
+.tb-list a:hover { background: var(--surface-2); }
+.tb-list a.active { background: var(--accent); color: var(--accent-text); }
+.tb-list a.active code { color: inherit; }
+.tb-table { max-height: 65vh; overflow: auto; }
+.tb-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--sheet); z-index: 1; }
+.tb-table th.sorted { color: var(--focus); }
+.tb-table .col-type { font-weight: 400; font-size: 11px; color: var(--muted); }
+.tb-table td { white-space: nowrap; }
+.tb-pager { align-items: center; gap: 8px; margin: 8px 0 16px; }
+.chip.muted { opacity: 0.6; }
+
+/* ⬆ Import menu (several kinds of record on one list) */
+.dropdown { position: relative; display: inline-block; }
+.dropdown > summary { list-style: none; cursor: pointer; }
+.dropdown > summary::-webkit-details-marker { display: none; }
+.dropdown-menu { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 240px; background: var(--sheet); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 0; }
+.dropdown-menu a { display: block; padding: 6px 12px; color: var(--text); text-decoration: none; white-space: nowrap; }
+.dropdown-menu a:hover, .dropdown-menu a:focus { background: var(--surface-2); }
+.guide-table td { vertical-align: top; }

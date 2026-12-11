@@ -4,7 +4,7 @@ import { t } from "../../core/i18n.js?v=dev";
 import { fmtMoney, fmtDate, fmtPct, toCents, addDays } from "../../core/util.js?v=dev";
 import * as D from "../../domain/index.js?v=dev";
 import { vs } from "../ctx.js?v=dev";
-import { controlPanel, btn, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section } from "../components.js?v=dev";
+import { controlPanel, btn, importButton, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section } from "../components.js?v=dev";
 import { textIn, moneyIn, numIn, dateIn, selectIn } from "../inputs.js?v=dev";
 import { chatter, dataTab } from "../behind.js?v=dev";
 
@@ -60,7 +60,7 @@ export function pipeline(ctx) {
   return h("div", null,
     controlPanel({
       crumbs: [{ label: t("Pipeline") }],
-      buttons: [btn(t("New"), () => newOpportunity(ctx), { primary: true, tour: "btn-new-opportunity" }), glossaryTip("opportunity")],
+      buttons: [btn(t("New"), () => newOpportunity(ctx), { primary: true, tour: "btn-new-opportunity" }), importButton(["opportunities"]), glossaryTip("opportunity")],
       extra: h("label", { class: "checkbox inline" }, h("input", { type: "checkbox", checked: showClosed, on: { change: (e) => { ctx.view["crm.closed"] = e.target.checked; ctx.refresh(); } } }), t("Show lost")),
       switcher: [{ icon: "▦", label: t("Kanban"), active: true, onClick: () => {} }, { icon: "☰", label: t("List"), onClick: () => (location.hash = "#/crm/list") }],
     }),
@@ -74,7 +74,7 @@ export function oppList(ctx) {
   const rows = S.all(`SELECT o.*, p.name AS partner_name, s.name AS stage FROM opportunity o JOIN partner p ON p.id = o.partner_id JOIN crm_stage s ON s.id = o.stage_id ORDER BY o.id DESC`)
     .filter((r) => !q || `${r.name} ${r.partner_name}`.toLowerCase().includes(q.toLowerCase()));
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Opportunities") }], buttons: [btn(t("New"), () => newOpportunity(ctx), { primary: true })],
+    controlPanel({ crumbs: [{ label: t("Opportunities") }], buttons: [btn(t("New"), () => newOpportunity(ctx), { primary: true }), importButton(["opportunities"])],
       search: { value: q, onInput: (v) => { ctx.view["crm.search"] = v; ctx.refresh(); } },
       switcher: [{ icon: "▦", label: t("Kanban"), onClick: () => (location.hash = "#/crm") }, { icon: "☰", label: t("List"), active: true, onClick: () => {} }] }),
     listView({
@@ -157,7 +157,7 @@ export function customers(ctx) {
       (SELECT COALESCE(SUM(expected_revenue), 0) FROM opportunity WHERE partner_id = p.id AND status = 'open') AS pipeline
     FROM partner p WHERE p.is_customer = 1 ORDER BY revenue DESC, p.name`).filter((r) => !f || r.lifecycle_stage === f);
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Customers") }], buttons: [btn(t("New"), () => (location.hash = "#/contacts/new?type=customer"), { primary: true, tour: "btn-new-customer" })],
+    controlPanel({ crumbs: [{ label: t("Customers") }], buttons: [btn(t("New"), () => (location.hash = "#/contacts/new?type=customer"), { primary: true, tour: "btn-new-customer" }), importButton(["customers"])],
       extra: h("div", { class: "chips" }, [["", t("All")], ["prospect", t("Prospect")], ["active", t("Active")], ["at_risk", t("At risk")], ["lost", t("Lost")]].map(([k, l]) => h("button", { class: ["chip", f === k && "active"], on: { click: () => { ctx.view["crm.lc"] = k; ctx.refresh(); } } }, l))) }),
     listView({
       columns: [

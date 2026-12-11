@@ -1,5 +1,5 @@
 /* KPIs exactly as in the slides, each with its formula and the numbers
- * used so students can verify them by hand (and in SQL, set B).
+ * used so students can verify them by hand (or in the database tables).
  * Period = from the company start date to the virtual date. */
 import { diffDays, mean, stdev, fmtMoney, fmtNum, fmtPct } from "../core/util.js?v=dev";
 

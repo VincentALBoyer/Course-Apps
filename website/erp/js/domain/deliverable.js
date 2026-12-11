@@ -5,7 +5,6 @@ import { companyInfo } from "./master.js?v=dev";
 import { dataQuality, checkpoints } from "./quality.js?v=dev";
 import { allKpis, fmtKpi } from "./kpi.js?v=dev";
 import { verifyChain } from "./core.js?v=dev";
-import { SQL_SETS } from "./sqlsets.js?v=dev";
 import { PACKS } from "./packs.js?v=dev";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -22,8 +21,6 @@ export function deliverableHTML(S, { flowSvg = "", flowTitle = "" } = {}) {
     (SELECT COUNT(*) FROM event_log) AS events`);
   const decisions = S.all("SELECT * FROM decision_log ORDER BY id");
   const challenges = S.all("SELECT * FROM challenge ORDER BY id");
-  const answers = S.all("SELECT * FROM sql_answer ORDER BY set_id, question_id");
-  const qText = (set, id) => SQL_SETS[set]?.questions.find((q) => q.id === id)?.q.en || id;
   const industry = PACKS[c.industry]?.label.en || c.industry;
   const row = (cells, th = false) => `<tr>${cells.map((x) => `<${th ? "th" : "td"}>${x}</${th ? "th" : "td"}>`).join("")}</tr>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>EduERP deliverable — ${esc(c.company_name)} — ${esc(c.student_id)}</title>
@@ -65,7 +62,5 @@ ${challenges.length ? challenges.map((ch) => {
 <h2>Decision log</h2>
 ${decisions.length ? `<table>${row(["Date", "Topic", "Decision", "Reason"], true)}${decisions.map((d) => row([esc(d.date), esc(d.topic), esc(d.decision), esc(d.reason)])).join("")}</table>` : '<p class="muted">No decision recorded.</p>'}
 
-<h2>SQL answers</h2>
-${answers.length ? answers.map((a) => `<p><b>${esc(a.set_id)}·${esc(a.question_id)}</b> ${esc(qText(a.set_id, a.question_id))}</p><pre>${esc(a.query)}</pre>`).join("") : '<p class="muted">No SQL answer saved.</p>'}
 </body></html>`;
 }

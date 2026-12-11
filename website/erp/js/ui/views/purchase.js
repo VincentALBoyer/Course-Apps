@@ -5,7 +5,7 @@ import { t, tr } from "../../core/i18n.js?v=dev";
 import { fmtMoney, fmtDate, fmtNum, fmtPct, toCents } from "../../core/util.js?v=dev";
 import * as D from "../../domain/index.js?v=dev";
 import { vs } from "../ctx.js?v=dev";
-import { controlPanel, btn, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section, sel } from "../components.js?v=dev";
+import { controlPanel, btn, importButton, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section, sel } from "../components.js?v=dev";
 import { numIn, moneyIn } from "../inputs.js?v=dev";
 import { chatter, dataTab } from "../behind.js?v=dev";
 
@@ -147,7 +147,7 @@ export function vendors(ctx) {
   const rows = S.all(`SELECT p.*, (SELECT COUNT(*) FROM vendor_price WHERE vendor_id = p.id) AS n_prices, t.name AS term FROM partner p LEFT JOIN payment_term t ON t.id = p.vendor_term_id WHERE p.is_vendor = 1 ORDER BY p.code`)
     .map((r) => ({ ...r, ...sc[r.id], id: r.id, name: r.name, code: r.code }));
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Vendors") }], buttons: [btn(t("New"), () => (location.hash = "#/contacts/new?type=vendor"), { primary: true, tour: "btn-new-vendor" })] }),
+    controlPanel({ crumbs: [{ label: t("Vendors") }], buttons: [btn(t("New"), () => (location.hash = "#/contacts/new?type=vendor"), { primary: true, tour: "btn-new-vendor" }), importButton(["suppliers"])] }),
     listView({
       tour: "vendors-list",
       columns: [
@@ -157,7 +157,7 @@ export function vendors(ctx) {
         { key: "on_time_pct", label: t("On time"), fmt: (v) => fmtPct(v) }, { key: "defect_rate", label: t("Defects"), fmt: (v) => fmtPct(v) },
         { key: "spend", label: t("Spend"), fmt: (v) => fmtMoney(v, { decimals: 0 }) },
       ],
-      rows, onOpen: (r) => (location.hash = `#/contacts/${r.id}`), empty: t("No vendor yet. Import your Suppliers sheet (Session 2)."),
+      rows, onOpen: (r) => (location.hash = `#/contacts/${r.id}`), empty: t("No vendor yet. Click ⬆ Import to load them from your raw data."),
     }));
 }
 
@@ -175,7 +175,7 @@ export function prices(ctx) {
   ], { tour: "vp-dialog", onSubmit: (v) => D.saveVendorPrice(S, { ...v, price: toCents(v.price) }, r?.id || null) });
   const orphans = S.all("SELECT code, name FROM product WHERE active = 1 AND can_purchase = 1 AND track_inventory = 1 AND id NOT IN (SELECT product_id FROM vendor_price) ORDER BY code");
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Vendor prices") }], buttons: [btn(t("New"), () => edit(), { primary: true, tour: "btn-new-price" })], search: { value: search, onInput: (v) => { ctx.view["vp.search"] = v; ctx.refresh(); } } }),
+    controlPanel({ crumbs: [{ label: t("Vendor prices") }], buttons: [btn(t("New"), () => edit(), { primary: true, tour: "btn-new-price" }), importButton(["vendor_prices"])], search: { value: search, onInput: (v) => { ctx.view["vp.search"] = v; ctx.refresh(); } } }),
     orphans.length ? h("div", { class: "alert warn", data: { tour: "orphan-products" } }, t("Products without any vendor price (replenishment cannot order them): "), orphans.map((p) => p.code).join(", ")) : null,
     listView({
       tour: "prices-list",
@@ -186,7 +186,7 @@ export function prices(ctx) {
         { key: "id", label: "", fmt: (v, r) => h("div", { class: "row-actions" }, btn(t("Edit"), (e) => { e.stopPropagation(); edit(r); }, { small: true }),
           h("button", { class: "icon-btn", title: t("Delete"), "aria-label": t("Delete"), on: { click: async (e) => { e.stopPropagation(); if (await confirmBox(t("Delete this vendor price?"), { danger: true, ok: t("Delete") })) act(() => D.deleteVendorPrice(S, v)); } } }, "🗑")) },
       ],
-      rows, empty: t("No vendor price yet. Import your VendorPrices sheet (Session 2)."),
+      rows, empty: t("No vendor price yet. Click ⬆ Import to load your price list."),
     }));
 }
 

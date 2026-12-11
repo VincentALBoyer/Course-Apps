@@ -265,11 +265,6 @@ CREATE TABLE decision_log (
   decision TEXT NOT NULL,
   reason TEXT NOT NULL
 );
-CREATE TABLE sql_answer (
-  set_id TEXT NOT NULL, question_id TEXT NOT NULL,
-  query TEXT NOT NULL, saved_at TEXT NOT NULL,
-  PRIMARY KEY (set_id, question_id)
-);
 CREATE TABLE challenge (
   id INTEGER PRIMARY KEY,
   pack_id TEXT UNIQUE NOT NULL,

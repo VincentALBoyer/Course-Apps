@@ -23,8 +23,8 @@ export const APPS = [
   { id: "products", icon: "🏷️", label: "Products", href: "#/products", menu: [["Products", "#/products"], ["Data quality", "#/products/quality"]] },
   { id: "kpi", icon: "📊", label: "KPIs", href: "#/kpi", menu: [["KPI panel", "#/kpi"], ["Reports", "#/reports"], ["Export", "#/reports/export"]] },
   { id: "flow", icon: "🔀", label: "Flow", href: "#/flow", menu: [] },
-  { id: "sql", icon: "🗄️", label: "SQL", href: "#/sql", menu: [["Console", "#/sql"], ["SQL set A", "#/sql/set/A"], ["SQL set B", "#/sql/set/B"]] },
-  { id: "import", icon: "📥", label: "Import", href: "#/import", menu: [["Import a file", "#/import"], ["Setup workbooks", "#/import/workbooks"], ["History", "#/import/history"]] },
+  { id: "sql", icon: "🗄️", label: "Database", href: "#/sql/tables", menu: [["Tables", "#/sql/tables"], ["SQL console", "#/sql"]] },
+  { id: "import", icon: "📥", label: "Import", href: "#/import", menu: [["Raw data & templates", "#/import"], ["History", "#/import/history"]] },
   { id: "labs", icon: "🎓", label: "Labs", href: "#/labs", menu: [] },
   { id: "incidents", icon: "⚡", label: "Incidents", href: "#/incidents", menu: [] },
   { id: "deliverable", icon: "✅", label: "Checkpoints", href: "#/deliverable", menu: [["Checkpoints & delivery", "#/deliverable"], ["Decision log", "#/deliverable/decisions"]] },
@@ -83,12 +83,33 @@ function render() {
       view = h("div", { class: "alert error" }, t("This page could not be shown: {m}", { m: e.message }));
     }
   }
+  const keep = sameRoute ? focusKey(main) : null;
   main.replaceChildren(view);
   main.dataset.route = location.hash;
   if (sameRoute) window.scrollTo(0, scroll);
+  if (keep) restoreFocus(main, keep);
   renderPanels();
   afterRenderLab(ctx);
   document.title = ctx.S ? `${ctx.S.setting("company_name")} — EduERP` : "EduERP — teaching ERP";
+}
+
+/* A re-render replaces every element: keep the focus (and the caret) in the
+ * text field the user is typing in, e.g. a search box that filters on input. */
+function focusKey(root) {
+  const el = document.activeElement;
+  if (!el || !root.contains(el) || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return null;
+  const attr = el.dataset.tour ? `[data-tour="${CSS.escape(el.dataset.tour)}"]` : el.id ? `#${CSS.escape(el.id)}`
+    : el.getAttribute("aria-label") ? `[aria-label="${CSS.escape(el.getAttribute("aria-label"))}"]` : el.classList.contains("cp-search") ? ".cp-search" : null;
+  if (!attr) return null;
+  let start = null, end = null;
+  try { start = el.selectionStart; end = el.selectionEnd; } catch (e) { /* not a text input */ }
+  return { sel: `${el.tagName.toLowerCase()}${attr}`, start, end };
+}
+function restoreFocus(root, { sel, start, end }) {
+  const found = root.querySelectorAll(sel);
+  if (found.length !== 1) return;
+  found[0].focus({ preventScroll: true });
+  if (start !== null) try { found[0].setSelectionRange(start, end); } catch (e) { /* not a text input */ }
 }
 
 function renderPanels() {

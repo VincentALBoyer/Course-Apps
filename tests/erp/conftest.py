@@ -54,3 +54,14 @@ def browser(request, pw):
     b = getattr(pw, request.param).launch()
     yield b
     b.close()
+
+
+@pytest.fixture
+def page(browser):
+    """A fresh browser context; page.errors collects uncaught page errors."""
+    ctx = browser.new_context(accept_downloads=True, viewport={"width": 1400, "height": 900})
+    pg = ctx.new_page()
+    pg.errors = []
+    pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+    yield pg
+    ctx.close()

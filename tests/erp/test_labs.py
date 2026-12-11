@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from erp_helpers import boot, click, create_company, download_workbooks, import_workbook, js, setup_fixers, val
+from erp_helpers import boot, click, create_company, download_raw_data, download_template, fill_template, import_file, js, raw_to_template_rows, val
 
 LABS = Path(__file__).resolve().parents[2] / "website" / "erp" / "labs"
 
@@ -59,24 +59,27 @@ def test_lab_panel_follows_the_student(browser, server, tmp_path, lang):
     page.on("pageerror", lambda e: errors.append(str(e)))
     boot(page, server + "/", lang=lang)
     create_company(page, "LAB-0001")
-    page.wait_for_function("location.hash === '#/import/workbooks'")
+    page.wait_for_function("location.hash === '#/import'")
     click(page, "btn-lab")
     page.wait_for_selector("[data-tour='pick-lab1']")
     click(page, "pick-lab1")
     page.wait_for_selector("[data-tour='lab-panel']")
     panel = page.inner_text("[data-tour='lab-panel']")
-    assert ("Session 1" in panel) if lang == "en" else ("Sesión 1" in panel), panel[:200]
-    # step 1 (be on the workbooks page) ticks by itself
+    assert ("Lab 1" in panel) and "Session" not in panel and "Sesión" not in panel, panel[:200]
+    # step 1 (be on the Import page) ticks by itself
     page.wait_for_function("() => window.__erp.ctx.S.val(\"SELECT COUNT(*) FROM lab_progress WHERE lab_id = 'lab1' AND step_id = 'wb'\") === 1")
     # step 2 is manual: the Done button ticks it
     page.click("[data-tour='lab-panel'] li.current button.primary")
     page.wait_for_function("() => window.__erp.ctx.S.val(\"SELECT COUNT(*) FROM lab_progress WHERE lab_id = 'lab1' AND step_id = 'dl'\") === 1")
-    # "Take me there" goes to the import page
+    # "Take me there" goes to the section where the customers are imported
     page.click("[data-tour='lab-panel'] li.current .row button:first-child")
-    page.wait_for_function("location.hash === '#/import'")
-    # doing the work ticks the next steps (company, customers, products, opportunities)
-    files = download_workbooks(page, tmp_path)
-    import_workbook(page, files["crm"], setup_fixers(page)["crm"])
+    page.wait_for_function("location.hash === '#/crm/customers'")
+    # doing the work ticks the next steps (template, customers, products, opportunities)
+    raw = download_raw_data(page, tmp_path)
+    rows = raw_to_template_rows(raw, fix_errors=True)
+    for ent in ("customers", "products_sales", "opportunities"):
+        tpl = download_template(page, ent, tmp_path)
+        import_file(page, ent, fill_template(tpl, rows[ent], tmp_path / f"{ent}.xlsx"))
     page.evaluate("location.hash = '#/crm'")
     page.wait_for_function("() => window.__erp.ctx.S.val(\"SELECT COUNT(*) FROM lab_progress WHERE lab_id = 'lab1'\") >= 6")
     done = page.query_selector_all("[data-tour='lab-panel'] li.done")

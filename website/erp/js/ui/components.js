@@ -9,6 +9,17 @@ export const money = (c, o) => fmtMoney(c, o);
 export const num = (x, d = 0) => fmtNum(x, d);
 export const date = (d) => fmtDate(d);
 
+/** Labels of the imports (kept here so components do not depend on the domain). */
+const IMPORT_LABEL = { customers: "Customers", suppliers: "Suppliers", products_sales: "Products (sales view)", products_purchase: "Products (purchasing view)",
+  products_inventory: "Products (inventory view)", opportunities: "Opportunities", vendor_prices: "Vendor prices", stock: "Stock (physical count)", reorder_rules: "Reorder rules" };
+/** The ⬆ Import button of a list view (several kinds of record → a small menu). */
+export function importButton(ids) {
+  if (ids.length === 1) return btn("⬆ " + t("Import"), () => (location.hash = `#/import/${ids[0]}`), { tour: "btn-import", title: t("Import {x} from a spreadsheet", { x: t(IMPORT_LABEL[ids[0]]) }) });
+  return h("details", { class: "dropdown", data: { tour: "btn-import" } },
+    h("summary", { class: "btn" }, "⬆ " + t("Import"), " ▾"),
+    h("div", { class: "dropdown-menu" }, ids.map((id) => h("a", { href: `#/import/${id}`, data: { tour: `import-${id}` } }, t(IMPORT_LABEL[id])))));
+}
+
 /** Breadcrumb + action buttons + optional search box and view switcher. */
 export function controlPanel({ crumbs = [], buttons = [], search = null, switcher = null, extra = null }) {
   return h("div", { class: "cp" },

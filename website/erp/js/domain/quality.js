@@ -1,15 +1,14 @@
-/* Master-data quality score and session checkpoints (what the student
- * must have done in each session; shown before submitting the file). */
+/* Master-data quality score and checkpoints (what the student must have
+ * done at each stage; shown before submitting the file). */
 import { isEmail, isPhone, isRFC, norm, UserError } from "../core/util.js?v=dev";
 import { t } from "../core/i18n.js?v=dev";
-import { SQL_SETS } from "./sqlsets.js?v=dev";
 import { verifyChain } from "./core.js?v=dev";
 
 /**
  * Data-quality checks. Each check counts records that pass; the score is
  * the share of all record checks that pass (0–100).
  */
-/** Session 3 gate. The planted workbook errors leave the score around 91: students must fix them. */
+/** ERP set-up gate. The planted raw-data errors leave the score around 91: students must fix them. */
 export const DQ_TARGET = 95;
 
 export function dataQuality(S) {
@@ -67,7 +66,7 @@ export function dataQuality(S) {
 const cnt = (S, sql, p) => S.val(sql, p) || 0;
 const item = (label, ok, detail = "") => ({ label, ok: !!ok, detail });
 
-/** Session checkpoints: automatic "Session N complete" checks. */
+/** Checkpoints by stage (CRM, SRM, ERP set-up, operations) and delivery. */
 export function checkpoints(S) {
   const userCmd = (cmd) => cnt(S, "SELECT COUNT(*) FROM event_log WHERE command = ? AND actor = 'user'", [cmd]);
   const s1 = [
@@ -98,12 +97,10 @@ export function checkpoints(S) {
     item("A reorder rule set or changed by hand", cnt(S, "SELECT COUNT(*) FROM event_log WHERE command = 'saveReorderRule' AND actor = 'user'") >= 1),
     item("Data-quality score ≥ 95", dq.score >= DQ_TARGET, `${dq.score}`),
   ];
-  const answered = (set) => cnt(S, "SELECT COUNT(*) FROM sql_answer WHERE set_id = ?", [set]);
   const mid = [
-    item("Session 1 (CRM) complete", s1.every((x) => x.ok)),
-    item("Session 2 (SRM) complete", s2.every((x) => x.ok)),
-    item("Session 3 (ERP set-up) complete", s3.every((x) => x.ok)),
-    item(`SQL set A answered (${SQL_SETS.A.questions.length} queries)`, answered("A") >= SQL_SETS.A.questions.length, `${answered("A")}/${SQL_SETS.A.questions.length}`),
+    item("CRM set-up complete", s1.every((x) => x.ok)),
+    item("SRM set-up complete", s2.every((x) => x.ok)),
+    item("ERP set-up complete", s3.every((x) => x.ok)),
   ];
   const o2c = cnt(S, `SELECT COUNT(*) FROM sale_order o WHERE o.state = 'sale'
     AND NOT EXISTS (SELECT 1 FROM sale_line l WHERE l.order_id = o.id AND l.delivered_qty < l.qty)
@@ -131,16 +128,15 @@ export function checkpoints(S) {
     item("Event log intact (hash chain verified)", chain.ok, chain.ok ? `${chain.total} events` : `broken at event ${chain.brokenAt}`),
   ];
   const final = [
-    item("Session 4 (full pipeline) complete", s4.every((x) => x.ok)),
-    item(`SQL set B answered (${SQL_SETS.B.questions.length} queries)`, answered("B") >= SQL_SETS.B.questions.length, `${answered("B")}/${SQL_SETS.B.questions.length}`),
+    item("Operations (full pipeline) complete", s4.every((x) => x.ok)),
     item("≥ 3 decisions justified in the decision log", cnt(S, "SELECT COUNT(*) FROM decision_log") >= 3, `${cnt(S, "SELECT COUNT(*) FROM decision_log")}`),
   ];
   return [
-    { id: "s1", title: "Session 1 — CRM", items: s1 },
-    { id: "s2", title: "Session 2 — SRM", items: s2 },
-    { id: "s3", title: "Session 3 — ERP set-up", items: s3, dq: dq.score },
+    { id: "crm", title: "CRM set-up", items: s1 },
+    { id: "srm", title: "SRM set-up", items: s2 },
+    { id: "erp", title: "ERP set-up", items: s3, dq: dq.score },
     { id: "mid", title: "Mid delivery", items: mid },
-    { id: "s4", title: "Session 4 — full pipeline", items: s4 },
+    { id: "ops", title: "Operations (full pipeline)", items: s4 },
     { id: "final", title: "Final delivery", items: final },
   ].map((c) => ({ ...c, done: c.items.filter((i) => i.ok).length, complete: c.items.every((i) => i.ok) }));
 }

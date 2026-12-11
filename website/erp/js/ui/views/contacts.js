@@ -4,7 +4,7 @@ import { t } from "../../core/i18n.js?v=dev";
 import { fmtMoney, fmtDate, fmtPct, fmtNum } from "../../core/util.js?v=dev";
 import * as D from "../../domain/index.js?v=dev";
 import { vs } from "../ctx.js?v=dev";
-import { controlPanel, btn, listView, badge, smartButtons, fieldGrid, notebook } from "../components.js?v=dev";
+import { controlPanel, btn, importButton, listView, badge, smartButtons, fieldGrid, notebook } from "../components.js?v=dev";
 import { textIn, numIn, selectIn, checkIn } from "../inputs.js?v=dev";
 import { chatter, dataTab } from "../behind.js?v=dev";
 
@@ -18,7 +18,7 @@ export function contactList(ctx, m, q) {
     .filter((r) => !search || `${r.code} ${r.name} ${r.email || ""} ${r.city || ""}`.toLowerCase().includes(search.toLowerCase()));
   return h("div", null,
     controlPanel({ crumbs: [{ label: type === "customer" ? t("Customers") : type === "vendor" ? t("Vendors") : t("Contacts") }],
-      buttons: [btn(t("New"), () => (location.hash = `#/contacts/new?type=${type || "customer"}`), { primary: true, tour: "btn-new-contact" })],
+      buttons: [btn(t("New"), () => (location.hash = `#/contacts/new?type=${type || "customer"}`), { primary: true, tour: "btn-new-contact" }), importButton(type === "vendor" ? ["suppliers"] : type === "customer" ? ["customers"] : ["customers", "suppliers"])],
       search: { value: search, onInput: (v) => { ctx.view["ct.search"] = v; ctx.refresh(); } } }),
     listView({
       tour: "contacts-list", rowTour: (r) => `contact-${r.code}`, rowClass: (r) => (r.active ? null : "muted"),

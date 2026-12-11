@@ -11,7 +11,6 @@ export * from "./crm.js?v=dev";
 export * from "./clock.js?v=dev";
 export * from "./kpi.js?v=dev";
 export * from "./quality.js?v=dev";
-export * from "./sqlsets.js?v=dev";
 export * from "./importer.js?v=dev";
 export * from "./packs.js?v=dev";
 export * from "./generator.js?v=dev";

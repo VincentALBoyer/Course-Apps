@@ -1,13 +1,15 @@
 /* Company generator: industry + student ID → a unique, deterministic
  * company (same inputs → same company, so a lost file can be rebuilt and
- * the instructor can regenerate any student's data). The dataset is split
- * into the three session workbooks (CRM, SRM, ERP), optionally with a few
- * planted data errors that the import test / data-quality check finds. */
+ * the instructor can regenerate any student's data). The dataset is given
+ * to the student as a raw-data workbook (the company's old spreadsheets)
+ * with a few planted data errors that the import test / data-quality check
+ * finds. */
 import { rngFrom, addDays, clamp, norm } from "../core/util.js?v=dev";
 import { PACKS, DEMO_FURNITURE } from "./packs.js?v=dev";
 import { initCompany, savePartner, saveProduct, saveVendorPrice, saveReorderRule, setCounted, applyInventory } from "./master.js?v=dev";
 import { createOpportunity } from "./crm.js?v=dev";
 import { withActor, logEvent } from "./core.js?v=dev";
+import { ENTITIES } from "./importer.js?v=dev";
 
 export const DEFAULT_START = "2027-01-11";
 
@@ -31,14 +33,18 @@ function weeklyDemand(ds) {
 }
 
 /** Generate a company dataset (money in cents). */
-export function generateCompany(industry, studentId, { startDate = DEFAULT_START, studentName = "" } = {}) {
+export function generateCompany(industry, studentId, { startDate = DEFAULT_START, studentName = "", companyName = "" } = {}) {
   const sid = String(studentId || "").trim();
-  if (industry === "furniture" && sid.toUpperCase() === "DEMO") return demoDataset({ startDate });
+  if (industry === "furniture" && sid.toUpperCase() === "DEMO") {
+    const demo = demoDataset({ startDate });
+    if (String(companyName || "").trim()) demo.company.name = String(companyName).trim();
+    return demo;
+  }
   const pack = PACKS[industry];
   if (!pack) throw new Error(`Unknown industry ${industry}`);
   const rng = rngFrom(`${industry}|${sid.toUpperCase()}`);
   const base = rng.pick(pack.companies);
-  const company = { name: `${base} SA de CV`, industry, student_id: sid.toUpperCase(), student_name: studentName, start_date: startDate, seed: `${industry}|${sid.toUpperCase()}` };
+  const company = { name: String(companyName || "").trim() || `${base} SA de CV`, industry, student_id: sid.toUpperCase(), student_name: studentName, start_date: startDate, seed: `${industry}|${sid.toUpperCase()}` };
 
   // products: 10 of the pack's 12, prices ±15 %
   const prodDefs = rng.sample(pack.products, 10).sort((a, b) => a[0].localeCompare(b[0]));
@@ -154,120 +160,112 @@ export function demoDataset({ startDate = DEFAULT_START } = {}) {
   };
 }
 
-// ── workbooks ────────────────────────────────────────────────────────────
+// ── raw data (the company's old spreadsheets) ────────────────────────────
 const pesos = (c) => Math.round(c) / 100;
+const ddmmyyyy = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
+const LIFE_ES = { prospect: "Prospecto", active: "Activo", at_risk: "En riesgo", lost: "Perdido" };
+const STAGE_ES = { New: "Nuevo", Qualified: "Calificado", Proposition: "Propuesta", Won: "Ganado" };
+const TERMS = [["IMM", "Contado", 0], ["15D", "15 días", 15], ["30D", "30 días", 30], ["45D", "45 días", 45], ["60D", "60 días", 60], ["90D", "90 días", 90]];
+const TERM_ES = Object.fromEntries(TERMS.map(([c, n]) => [c, n]));
+const TERM_DAYS = Object.fromEntries(TERMS.map(([c, , d]) => [c, d]));
+export const RAW_SHEETS = ["Léeme", "Clientes", "Catálogo", "Oportunidades", "Proveedores", "Lista de precios", "Conteo físico", "Mín y máx", "Condiciones de pago"];
 
-export const WORKBOOK_INFO = {
-  crm: { file: "crm_setup.xlsx", session: 1, title: "Session 1 — CRM set-up", order: ["Company", "Customers", "Products", "Opportunities"] },
-  srm: { file: "srm_setup.xlsx", session: 2, title: "Session 2 — SRM set-up", order: ["Suppliers", "ProductsPurchasing", "VendorPrices"] },
-  erp: { file: "erp_setup.xlsx", session: 3, title: "Session 3 — ERP set-up", order: ["ProductsInventory", "Stock", "ReorderRules", "PaymentTerms"] },
-};
-
-function readme(part, ds, plant) {
-  const info = WORKBOOK_INFO[part];
-  const lines = [
-    [`EduERP — ${info.title}`],
-    [`Company: ${ds.company.name}   Industry: ${ds.company.industry}   Student ID: ${ds.company.student_id || "(template)"}`],
-    [""],
-    ["How to use this workbook"],
-    ["1. Open EduERP, then Import (top menu). Upload this file."],
-    ["2. Import the sheets in this order (references must exist first):"],
-    ...info.order.map((s, i) => [`     ${i + 1}. ${s}`]),
-    ["3. For each sheet: check the column mapping, press Test, read the messages, fix, then Import."],
-    ["4. Codes are references: a vendor price refers to a supplier code and a product code that must already be imported."],
-    ["5. Money is in Mexican pesos (MXN) without IVA. Quantities are in the product's unit of measure."],
-    [""],
-  ];
-  if (part === "crm") lines.push(["Required personal edits (Session 1): create 1 customer and 2 products by hand in the app before or after importing."]);
-  if (part === "srm") lines.push(["Required personal edits (Session 2): add 1 alternative supplier price by hand and justify one supplier choice in the decision log."]);
-  if (part === "erp") lines.push(["Required personal edits (Session 3): after importing the counts, press Apply in Inventory → Physical inventory; set or change at least one reorder rule by hand."]);
-  if (plant) {
-    lines.push([""], ["⚠ This workbook contains a few realistic data problems (like the ones met when loading data into a real ERP)."],
-      ["   The import test and the data-quality score will help you find them. Fix them in the file or in the app, and note what you did."]);
-  }
-  lines.push([""], ["Columns"]);
-  return lines;
-}
-
-/** Build the three workbooks as { part: { sheetName: array-of-arrays } }. plant = add planted errors. */
-export function buildWorkbooks(ds, { plant = true } = {}) {
+/**
+ * One workbook with the company's legacy spreadsheets, as they were kept
+ * before the ERP: Spanish column names that do not match the import
+ * templates, values in other formats (statuses and stages in Spanish,
+ * "30 días" instead of a payment-term code, lead times as text, customers
+ * and suppliers by name, one catalog for the three product views) and, with
+ * `plant`, a few realistic data errors. The student moves it into the
+ * templates of each section and imports it: the Excel → ERP transition.
+ */
+export function rawDataWorkbook(ds, { plant = true } = {}) {
   const c = ds.company;
-  const cust = ds.customers.map((x) => [x.code, x.name, x.email, x.phone, x.city, x.rfc, x.segment, x.lifecycle_stage, x.demand_avg_week, x.demand_cv, x.payment_delay_days, x.payment_term]);
-  const custHead = ["code", "name", "email", "phone", "city", "rfc", "segment", "lifecycle_stage", "avg_qty_week", "variability_cv", "payment_delay_days", "payment_term"];
-  const prodSales = ds.products.map((p) => [p.code, p.name, p.category, p.uom, pesos(p.sale_price), 1, p.demand_weight]);
-  const opps = ds.opportunities.map((o) => [o.name, o.customer_code, pesos(o.expected_revenue), o.stage, o.expected_close]);
-  const sup = ds.suppliers.map((s) => [s.code, s.name, s.email, s.phone, s.city, s.rfc, s.kraljic_impact, s.kraljic_risk, s.payment_term, Math.round(s.reliability * 100), Math.round(s.defect_rate * 1000) / 10]);
-  const prodPur = ds.products.map((p) => [p.code, pesos(p.cost), 1]);
-  let vps = ds.vendor_prices.map((v) => [v.supplier_code, v.product_code, pesos(v.price), v.min_qty, v.lead_time_days]);
-  const prodInv = ds.products.map((p) => [p.code, p.track_inventory ? 1 : 0, "standard"]);
-  const stock = ds.stock.map((s) => [s.product_code, "WH/Stock", s.qty]);
-  const rules = ds.reorder_rules.map((r) => [r.product_code, r.min_qty, r.max_qty, 0]);
-  const terms = [["IMM", "Immediate payment", 0], ["15D", "15 days", 15], ["30D", "30 days", 30], ["45D", "45 days", 45], ["60D", "60 days", 60], ["90D", "90 days", 90]];
+  const custName = Object.fromEntries(ds.customers.map((x) => [x.code, x.name]));
+  const supName = Object.fromEntries(ds.suppliers.map((x) => [x.code, x.name]));
+  const prodName = Object.fromEntries(ds.products.map((p) => [p.code, p.name]));
+  const clientes = ds.customers.map((x) => [x.code, x.name, x.email, x.phone, x.city, x.rfc, x.segment, LIFE_ES[x.lifecycle_stage] || x.lifecycle_stage, x.demand_avg_week, x.demand_cv, x.payment_delay_days, TERM_ES[x.payment_term] || x.payment_term]);
+  const catalogo = ds.products.map((p) => [p.code, p.name, p.category, p.uom, pesos(p.sale_price), pesos(p.cost), p.demand_weight, "Sí", "Sí", p.track_inventory ? "Sí" : "No"]);
+  const sellers = ["Laura Garza", "Jorge Treviño", "Sofía Medina"];
+  const opps = ds.opportunities.map((o, i) => [sellers[i % sellers.length], custName[o.customer_code] || o.customer_code, o.name, pesos(o.expected_revenue), STAGE_ES[o.stage] || o.stage, ddmmyyyy(o.expected_close)]);
+  const proveedores = ds.suppliers.map((s) => [s.code, s.name, s.email, s.phone, s.city, s.rfc, s.kraljic_impact, s.kraljic_risk, TERM_DAYS[s.payment_term] ?? 30, Math.round(s.reliability * 100), Math.round(s.defect_rate * 1000) / 10]);
+  let precios = ds.vendor_prices.map((v) => [supName[v.supplier_code] || v.supplier_code, v.product_code, prodName[v.product_code] || "", pesos(v.price), v.min_qty, `${v.lead_time_days} días`]);
+  const conteo = ds.stock.map((x) => [x.product_code, prodName[x.product_code] || "", "WH/Stock", x.qty]);
+  const minmax = ds.reorder_rules.map((r) => [r.product_code, prodName[r.product_code] || "", r.min_qty, r.max_qty]);
 
-  let custHeadOut = custHead;
   if (plant) {
     const rng = rngFrom(`${c.seed}|plant`);
-    // CRM: a column that auto-maps to the wrong field; a duplicate customer; a bad email; an unknown stage.
-    custHeadOut = [...custHead, "company"];
-    cust.forEach((r) => r.push(c.name));
+    // Customers: a duplicate (same company under a new number) and a mistyped email.
     const d = ds.customers[2];
-    cust.push([`C${String(ds.customers.length + 1).padStart(3, "0")}`, d.name, d.email.replace("compras@", "ventas@"), d.phone, d.city, "", d.segment, "prospect", d.demand_avg_week, d.demand_cv, d.payment_delay_days, d.payment_term, c.name]);
-    cust[4][2] = cust[4][2].replace("@", "@@");
-    opps[5][3] = "Proposal";
-    // SRM: a vendor price for a product code that does not exist; a product left without a supplier; a cost above the sale price.
+    clientes.push([`C${String(ds.customers.length + 1).padStart(3, "0")}`, d.name, d.email.replace("compras@", "ventas@"), d.phone, d.city, "", d.segment, "Prospecto", d.demand_avg_week, d.demand_cv, d.payment_delay_days, TERM_ES[d.payment_term] || d.payment_term]);
+    clientes[4][2] = clientes[4][2].replace("@", "@@");
+    // Price list: a product code that does not exist; a product left without any supplier.
     const p0 = ds.products[rng.int(0, ds.products.length - 1)];
-    vps.splice(3, 0, [vps[0][0], p0.code.slice(0, -1) + "X", vps[0][2], 1, vps[0][4]]);
+    precios.splice(3, 0, [precios[0][0], p0.code.slice(0, -1) + "X", p0.name, precios[0][3], 1, precios[0][5]]);
     const orphan = ds.products.find((p) => ds.vendor_prices.filter((v) => v.product_code === p.code).length === 1 && p.code !== p0.code);
-    if (orphan) vps = vps.filter((r) => r[1] !== orphan.code);
-    const pricey = prodPur.find((r) => r[0] !== orphan?.code);
-    const ps = ds.products.find((p) => p.code === pricey[0]);
-    pricey[1] = Math.round(pesos(ps.sale_price) * 1.08);
-    // ERP: a location written differently; a reorder rule with min > max.
-    for (const i of [1, 4, 7]) if (stock[i]) stock[i][1] = "Stock";
-    if (rules[2]) { const r = rules[2]; [r[1], r[2]] = [r[2], r[1]]; }
+    if (orphan) precios = precios.filter((r) => r[1] !== orphan.code);
+    // Catalog: a cost above the sale price (negative margin).
+    const pricey = catalogo.find((r) => r[0] !== orphan?.code);
+    pricey[5] = Math.round(pricey[4] * 1.08);
+    // Count sheet: a location written the old way; min/max: one rule typed the wrong way round.
+    for (const i of [1, 4, 7]) if (conteo[i]) conteo[i][2] = "Almacén";
+    if (minmax[2]) { const r = minmax[2]; [r[2], r[3]] = [r[3], r[2]]; }
   }
-  const crm = {
-    README: [...readme("crm", ds, plant), ["Company: company_name, student_id, student_name"], ["Customers: " + custHead.join(", ")], ["Products: code, name, category, uom, sale_price, can_sell (1/0), demand_weight (how popular, relative)"], ["Opportunities: name, customer_code, expected_revenue, stage (New / Qualified / Proposition / Won), expected_close (yyyy-mm-dd)"],
-      [""], ["Lifecycle stages: prospect, active, at_risk, lost.   Payment terms: IMM, 15D, 30D, 45D, 60D."], ["Demand profile: avg_qty_week = units this customer orders per week on average; variability_cv = standard deviation ÷ average; payment_delay_days = days the customer usually takes to pay."]],
-    Company: [["company_name", "student_id", "student_name"], [c.name, c.student_id, c.student_name || ""]],
-    Customers: [custHeadOut, ...cust],
-    Products: [["code", "name", "category", "uom", "sale_price", "can_sell", "demand_weight"], ...prodSales],
-    Opportunities: [["name", "customer_code", "expected_revenue", "stage", "expected_close"], ...opps],
+  const leeme = [
+    [`${c.name} — datos heredados / legacy data`],
+    [`Industria / industry: ${c.industry}   Matrícula / student ID: ${c.student_id || "—"}`],
+    [""],
+    ["ES — Estas son las hojas de cálculo que la empresa usaba antes del ERP (ventas, compras y almacén). Tu trabajo: cargarlas en EduERP."],
+    ["   1. En cada sección de EduERP (Contactos, Productos, CRM, Compras, Inventario) usa ⬆ Importar y descarga la plantilla de esa sección. Lee su hoja Guía."],
+    ["   2. Copia los datos de este libro a la plantilla: los nombres de columna y los formatos no son los mismos (estatus, etapas, condiciones de pago, tiempos de entrega…)."],
+    ["   3. Sube la plantilla, revisa el mapeo, presiona Probar, corrige y luego Importar. Orden: clientes → productos → oportunidades → proveedores → costos → precios → inventario → conteo → mín/máx."],
+    ["   Los datos tienen algunos errores reales (duplicados, correos mal escritos, claves que no existen…). La prueba de importación y la calificación de calidad de datos te ayudan a encontrarlos."],
+    [""],
+    ["EN — These are the spreadsheets the company used before the ERP (sales, purchasing, warehouse). Your job: load them into EduERP."],
+    ["   1. In each section of EduERP (Contacts, Products, CRM, Purchase, Inventory) use ⬆ Import and download that section's template. Read its Guideline sheet."],
+    ["   2. Copy the data from this workbook into the template: column names and formats are not the same (statuses, stages, payment terms, lead times…)."],
+    ["   3. Upload the template, check the mapping, press Test, fix, then Import. Order: customers → products → opportunities → suppliers → costs → prices → inventory → count → min/max."],
+    ["   The data contains a few real-life errors (duplicates, mistyped emails, codes that do not exist…). The import test and the data-quality score help you find them."],
+    [""],
+    ["Importes en pesos mexicanos (MXN) sin IVA. / Amounts in Mexican pesos (MXN) without VAT (IVA)."],
+  ];
+  return {
+    "Léeme": leeme,
+    "Clientes": [["No. cliente", "Razón social", "Correo electrónico", "Teléfono", "Ciudad", "RFC", "Segmento", "Estatus", "Piezas por semana (prom.)", "Variabilidad (CV)", "Días promedio de pago", "Condición de pago"], ...clientes],
+    "Catálogo": [["Clave", "Descripción", "Línea", "Unidad", "Precio de lista", "Costo estándar", "Popularidad", "Se vende", "Se compra", "Inventariable"], ...catalogo],
+    "Oportunidades": [["Vendedor", "Cliente", "Oportunidad", "Monto estimado", "Etapa", "Cierre estimado"], ...opps],
+    "Proveedores": [["Clave", "Proveedor", "Correo", "Teléfono", "Ciudad", "RFC", "Impacto en utilidad (1-5)", "Riesgo de suministro (1-5)", "Crédito (días)", "% entregas a tiempo", "% piezas rechazadas"], ...proveedores],
+    "Lista de precios": [["Proveedor", "Clave producto", "Descripción", "Precio unitario", "Pedido mínimo", "Tiempo de entrega"], ...precios],
+    "Conteo físico": [["Clave", "Descripción", "Ubicación", "Cantidad contada"], ...conteo],
+    "Mín y máx": [["Clave", "Descripción", "Mínimo", "Máximo"], ...minmax],
+    "Condiciones de pago": [["Código", "Descripción", "Días"], ...TERMS],
   };
-  const srm = {
-    README: [...readme("srm", ds, plant), ["Suppliers: code, name, email, phone, city, rfc, kraljic_impact (1–5), kraljic_risk (1–5), payment_term, reliability_pct (share of deliveries on time in the last audit), defect_pct (% of units rejected)"],
-      ["ProductsPurchasing: product_code, cost (standard cost per unit, MXN), can_purchase (1/0)"], ["VendorPrices: supplier_code, product_code, price (MXN per unit), min_qty, lead_time_days"],
-      [""], ["Kraljic: profit impact = how much the purchase affects your margin; supply risk = how hard it is to find another supplier. Both ≥ 3 → strategic."]],
-    Suppliers: [["code", "name", "email", "phone", "city", "rfc", "kraljic_impact", "kraljic_risk", "payment_term", "reliability_pct", "defect_pct"], ...sup],
-    ProductsPurchasing: [["product_code", "cost", "can_purchase"], ...prodPur],
-    VendorPrices: [["supplier_code", "product_code", "price", "min_qty", "lead_time_days"], ...vps],
-  };
-  const erp = {
-    README: [...readme("erp", ds, plant), ["ProductsInventory: product_code, track_inventory (1 = stock-tracked), cost_method (standard)"], ["Stock: product_code, location (WH/Stock), counted_qty — the physical count; press Apply in the app to post it"],
-      ["ReorderRules: product_code, min_qty, max_qty, auto (1 = automatic)"], ["PaymentTerms: code, name, days"],
-      [""], ["Reorder rule (s, S): when the forecast falls below min (s), order up to max (S). To order = max − forecast."]],
-    ProductsInventory: [["product_code", "track_inventory", "cost_method"], ...prodInv],
-    Stock: [["product_code", "location", "counted_qty"], ...stock],
-    ReorderRules: [["product_code", "min_qty", "max_qty", "auto"], ...rules],
-    PaymentTerms: [["code", "name", "days"], ...terms],
-  };
-  return { crm, srm, erp };
 }
 
-/** Blank templates: headers + one example row (from the furniture demo). */
-export function templateWorkbooks() {
-  const ds = demoDataset();
-  // One example row per sheet, all referring to each other (so the template itself imports cleanly).
-  const vp = ds.vendor_prices[0];
-  const product = ds.products.find((p) => p.code === vp.product_code);
-  const supplier = ds.suppliers.find((x) => x.code === vp.supplier_code);
-  const opp = ds.opportunities[0];
-  const customer = ds.customers.find((c) => c.code === opp.customer_code);
-  const small = { ...ds, customers: [customer], products: [product], opportunities: [opp], suppliers: [supplier], vendor_prices: [vp],
-    stock: ds.stock.filter((x) => x.product_code === product.code).slice(0, 1),
-    reorder_rules: [ds.reorder_rules.find((r) => r.product_code === product.code) || { product_code: product.code, min_qty: 5, max_qty: 15 }] };
-  small.company = { ...ds.company, name: "My Company SA de CV", student_id: "A01234567" };
-  return buildWorkbooks(small, { plant: false });
+/**
+ * The same data, clean and already in the import templates' format:
+ * { entityId: array-of-arrays (template header + rows) }. Used for the demo
+ * samples and as the instructor's reference.
+ */
+export function templateData(ds) {
+  const rows = {
+    customers: ds.customers.map((x) => ({ code: x.code, name: x.name, email: x.email, phone: x.phone, city: x.city, rfc: x.rfc, segment: x.segment, lifecycle_stage: x.lifecycle_stage, demand_avg_week: x.demand_avg_week, demand_cv: x.demand_cv, payment_delay_days: x.payment_delay_days, customer_term_id: x.payment_term })),
+    products_sales: ds.products.map((p) => ({ code: p.code, name: p.name, category: p.category, uom: p.uom, sale_price: pesos(p.sale_price), can_sell: 1, demand_weight: p.demand_weight })),
+    opportunities: ds.opportunities.map((o) => ({ name: o.name, partner_id: o.customer_code, expected_revenue: pesos(o.expected_revenue), stage_id: o.stage, expected_close: o.expected_close })),
+    suppliers: ds.suppliers.map((s) => ({ code: s.code, name: s.name, email: s.email, phone: s.phone, city: s.city, rfc: s.rfc, kraljic_impact: s.kraljic_impact, kraljic_risk: s.kraljic_risk, vendor_term_id: s.payment_term, reliability: Math.round(s.reliability * 100), defect_rate: Math.round(s.defect_rate * 1000) / 10 })),
+    products_purchase: ds.products.map((p) => ({ id: p.code, cost: pesos(p.cost), can_purchase: 1 })),
+    vendor_prices: ds.vendor_prices.map((v) => ({ vendor_id: v.supplier_code, product_id: v.product_code, price: pesos(v.price), min_qty: v.min_qty, lead_time_days: v.lead_time_days })),
+    products_inventory: ds.products.map((p) => ({ id: p.code, track_inventory: p.track_inventory ? 1 : 0, cost_method: "standard" })),
+    stock: ds.stock.map((x) => ({ product_id: x.product_code, location_id: "WH/Stock", counted: x.qty })),
+    reorder_rules: ds.reorder_rules.map((r) => ({ product_id: r.product_code, min_qty: r.min_qty, max_qty: r.max_qty, auto: 0 })),
+    payment_terms: [{ code: "90D", name: "90 days", days: 90 }],
+  };
+  const out = {};
+  for (const [id, list] of Object.entries(rows)) {
+    const fields = ENTITIES[id].fields;
+    out[id] = [fields.map((f) => f.col), ...list.map((r) => fields.map((f) => r[f.key] ?? ""))];
+  }
+  return out;
 }
 
 // ── load a dataset directly (demo company, catch-up files) ──────────────
@@ -275,6 +273,18 @@ export function templateWorkbooks() {
  * parts: any of "crm", "srm", "erp". The company must be initialised first
  * (initCompany) unless `init` is true.
  */
+/** Set-up stages a company can be rebuilt at (instructor tools): 0 = empty
+ * (the student imports the raw data), 1 = CRM done, 2 = CRM + SRM done,
+ * 3 = set-up complete. Same industry + student ID → same data. */
+export const STAGE_PARTS = [[], ["crm"], ["crm", "srm"], ["crm", "srm", "erp"]];
+export function companyAtStage(S, { industry, studentId, studentName = "", companyName = "", stage = 0 }) {
+  const ds = generateCompany(industry, studentId, { studentName, companyName });
+  const parts = STAGE_PARTS[stage] || [];
+  if (!parts.length) initCompany(S, { name: ds.company.name, industry: ds.company.industry, student_id: ds.company.student_id, student_name: studentName, start_date: ds.company.start_date, seed: ds.company.seed });
+  else loadDataset(S, { ...ds, company: { ...ds.company, student_name: studentName } }, { parts });
+  return S;
+}
+
 export function loadDataset(S, ds, { parts = ["crm", "srm", "erp"], init = true, applyStock = true } = {}) {
   return S.batch(() => S.tx(() => withActor(S, "generator", () => {
     if (init) initCompany(S, { name: ds.company.name, industry: ds.company.industry, student_id: ds.company.student_id, student_name: ds.company.student_name, start_date: ds.company.start_date, seed: ds.company.seed });

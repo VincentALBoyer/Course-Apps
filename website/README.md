@@ -85,8 +85,11 @@ so publish updates at least 10 minutes before a class.
 
 `/erp/` is a small but real ERP for the operations / supply chain course.
 Each student builds and runs their own company (CRM → SRM → ERP set-up →
-full order-to-cash and procure-to-pay pipeline → SQL and Power BI), in
-English or Spanish. The whole company is one SQLite file (`.eduerp`) that
+full order-to-cash and procure-to-pay pipeline → data and Power BI), in
+English or Spanish. As with a real ERP roll-out, the company starts empty:
+the student moves their raw data (the company's old spreadsheets, with
+other column names, other formats and planted errors) into each section's
+import template and imports it from that section's ⬆ Import button. The whole company is one SQLite file (`.eduerp`) that
 the student saves on their computer: nothing is sent to a server.
 
 ```
@@ -96,22 +99,27 @@ erp/
   checker.html          instructor checker: grade many .eduerp files at once
   js/core/              SQLite store (sql.js), schema, i18n (i18n_es.js = Spanish), utils
   js/domain/            business logic, no DOM: sales, inventory, purchase, invoicing,
-                        CRM, replenishment, KPIs, simulation, import, labs, SQL sets…
+                        CRM, replenishment, KPIs, simulation, import + templates, labs…
   js/ui/                screens (views/), components, routes, guided-lab panel
   labs/*.json           guided labs (EN/ES text, checks in SQL): editable without code
-  samples/              demo and blank setup workbooks (built by tools/erp/build_samples.py)
+  samples/              demo raw data, blank import templates, a worked example (built by tools/erp/build_samples.py)
 ```
 
-- **Same company for the same student:** the industry + student ID seed the
-  generator, so every student gets their own data, and the instructor can
-  rebuild any starting company (checker page).
+- **Same data for the same student:** the industry + student ID seed the
+  generator, so every student gets their own raw data, and the instructor
+  can rebuild a student's company at any set-up stage (checker page). The
+  company name is typed by the student.
+- **Database view:** Database → Tables browses every table (sort, search,
+  follow foreign keys both ways) without SQL; a read-only SQL console is
+  there for the curious. Students are not graded on SQL: the deliverable
+  is the saved company file.
 - **Saving:** Chrome/Edge save in place (File System Access API);
   Safari/Firefox download a new copy at each save. The last state is also
   kept in the browser (IndexedDB) as a safety net.
 - **Integrity:** every command runs in one SQLite transaction and appends to
   a hash-chained event log; the checker flags edited and copied files.
-- **Instructor material** (SQL answer keys, a fully configured solution
-  file) lives in `/instructor/` at the repo root, which is git-ignored and
+- **Instructor material** (a fully configured solution file, reference
+  files at each set-up stage, the filled templates) lives in `/instructor/` at the repo root, which is git-ignored and
   never published.
 
 Tests (from the repo root; Python 3 with Playwright):

@@ -177,7 +177,7 @@ test("acceptance: 3 mesas with 1 in stock → To order 5 → full O2C + P2P chai
   for (const l of ["S00001", "WH/OUT/00001", "P00001", "WH/IN/00001", "INV/2027/00001", "BILL/2027/00001", "PCUST/2027/00001", "PSUPP/2027/00001"]) assert(labels.includes(l), `flow has ${l}: ${labels}`);
   assert(g.nodes.some((n) => n.type === "opportunity"), "flow has the opportunity");
   assert(g.hasP2P, "P2P lane");
-  const cps = D.checkpoints(S).find((c) => c.id === "s4");
+  const cps = D.checkpoints(S).find((c) => c.id === "ops");
   assert(cps.items[0].ok && cps.items[1].ok && cps.items[2].ok, "O2C, P2P and three-way match checkpoints");
   eq(D.verifyChain(S).ok, true);
 });
@@ -341,84 +341,102 @@ test("CRM: stages, won, lost needs a reason, activities, KPIs", () => {
 });
 
 // ── imports ──────────────────────────────────────────────────────────────
-function importAll(S, books, policies = {}, fix = null) {
+/** Import { entity: array-of-arrays in the template format } in the order of the app. */
+function importAll(S, files, policies = {}) {
   const report = [];
-  for (const part of ["crm", "srm", "erp"]) {
-    for (const sheet of D.WORKBOOK_INFO[part].order) {
-      const entity = D.SHEET_ENTITY[sheet.toLowerCase()];
-      const parsed = D.parseSheet(books[part][sheet]);
-      const mapping = D.autoMap(entity, parsed.columns);
-      if (fix) fix(entity, parsed, mapping);
-      const res = D.testImport(S, entity, parsed, mapping, policies[entity] || {});
-      report.push({ entity, res });
-      if (res.ok) D.runImport(S, res, `${part}.xlsx`);
-      if (entity === "stock") D.applyInventory(S);
-    }
+  for (const entity of D.IMPORT_ORDER) {
+    if (!files[entity]) continue;
+    const parsed = D.parseSheet(files[entity]);
+    const mapping = D.autoMap(entity, parsed.columns);
+    const res = D.testImport(S, entity, parsed, mapping, policies[entity] || {});
+    report.push({ entity, res });
+    if (res.ok) D.runImport(S, res, `${entity}.xlsx`);
+    if (entity === "stock") D.applyInventory(S);
   }
   return report;
 }
 
-test("import: clean generated workbooks give the same company as the generator", () => {
-  const ds = D.generateCompany("food", "A01234567");
-  const A = fresh(); D.loadDataset(A, ds);
-  const B = fresh(); D.initCompany(B, { name: ds.company.name, industry: "food", student_id: "A01234567", start_date: ds.company.start_date, seed: ds.company.seed });
-  const report = importAll(B, D.buildWorkbooks(ds, { plant: false }));
-  for (const r of report) assert(r.res.ok, `${r.entity}: ${JSON.stringify(r.res.globalErrors)} ${JSON.stringify(r.res.rows.filter((x) => x.errors.length).slice(0, 2))}`);
-  for (const t of ["partner", "product", "vendor_price", "reorder_rule", "opportunity"]) eq(B.val(`SELECT COUNT(*) FROM ${t}`), A.val(`SELECT COUNT(*) FROM ${t}`), t);
-  eq(B.val("SELECT SUM(on_hand) FROM stock_quant"), A.val("SELECT SUM(on_hand) FROM stock_quant"), "stock");
-  eq(B.val("SELECT SUM(cost) FROM product"), A.val("SELECT SUM(cost) FROM product"), "costs");
-  eq(B.val("SELECT SUM(reliability) FROM partner"), A.val("SELECT SUM(reliability) FROM partner"), "reliability");
-  eq(B.val("SELECT COUNT(*) FROM partner WHERE source = 'import'"), 13);
-  eq(D.dataQuality(B).score, D.dataQuality(A).score, "same data quality");
+test("templates: every column of every template maps to its field by itself; guideline lists them", () => {
+  const S = demo();
+  for (const id of D.IMPORT_ORDER) {
+    const sheets = D.templateSheets(S, id);
+    const [sheet, guide] = Object.entries(sheets);
+    eq(sheet[0], D.ENTITIES[id].sheet);
+    const cols = D.parseSheet([sheet[1][0], sheet[1][0].map(() => "x")]).columns;
+    const mapping = D.autoMap(id, cols);
+    eq(Object.values(mapping), D.ENTITIES[id].fields.map((f) => f.key), id);
+    eq(guide[1].length - 5, D.ENTITIES[id].fields.length, `${id} guideline rows`);
+  }
+  const pt = D.templateSheets(S, "customers").Guideline.find((r) => r[0] === "payment_term");
+  assert(/IMM, 15D, 30D/.test(pt[3]), "the guideline lists the payment terms of the company");
 });
 
-test("import: planted errors are found, policies and fixes work, import is all-or-nothing", () => {
+test("import: the clean template data of every industry gives the same company as the generator", () => {
+  for (const ind of D.PACK_IDS) {
+    const ds = D.generateCompany(ind, "A01234567", { companyName: "Typed Name SA" });
+    const A = fresh(); D.loadDataset(A, ds);
+    const B = fresh(); D.companyAtStage(B, { industry: ind, studentId: "A01234567", companyName: "Typed Name SA", stage: 0 });
+    const report = importAll(B, D.templateData(ds));
+    for (const r of report) assert(r.res.ok, `${ind}/${r.entity}: ${JSON.stringify(r.res.globalErrors)} ${JSON.stringify(r.res.rows.filter((x) => x.errors.length).slice(0, 2))}`);
+    for (const t of ["partner", "product", "vendor_price", "reorder_rule", "opportunity"]) eq(B.val(`SELECT COUNT(*) FROM ${t}`), A.val(`SELECT COUNT(*) FROM ${t}`), `${ind} ${t}`);
+    eq(B.val("SELECT SUM(on_hand) FROM stock_quant"), A.val("SELECT SUM(on_hand) FROM stock_quant"), `${ind} stock`);
+    eq(B.val("SELECT SUM(cost) FROM product"), A.val("SELECT SUM(cost) FROM product"), `${ind} costs`);
+    eq(B.val("SELECT SUM(reliability) FROM partner"), A.val("SELECT SUM(reliability) FROM partner"), `${ind} reliability`);
+    eq(B.val("SELECT group_concat(s.name) FROM opportunity o JOIN crm_stage s ON s.id = o.stage_id ORDER BY o.id"), A.val("SELECT group_concat(s.name) FROM opportunity o JOIN crm_stage s ON s.id = o.stage_id ORDER BY o.id"), `${ind} stages`);
+    eq(B.val("SELECT COUNT(*) FROM partner WHERE source = 'import'"), 13);
+    eq(D.dataQuality(B).score, D.dataQuality(A).score, `${ind} same data quality`);
+  }
+});
+
+test("raw data: old formats and planted errors; a raw sheet mapped by hand is refused value by value", () => {
   const ds = D.generateCompany("autoparts", "A00999888");
-  const books = D.buildWorkbooks(ds, { plant: true });
-  const S = fresh(); D.initCompany(S, { name: ds.company.name, start_date: ds.company.start_date, seed: ds.company.seed });
-  // Customers: the "company" column auto-maps to Name too
-  const parsed = D.parseSheet(books.crm.Customers);
+  const raw = D.rawDataWorkbook(ds);
+  eq(Object.keys(raw), D.RAW_SHEETS);
+  const rows = (sheet) => raw[sheet].slice(1);
+  const codes = new Set(ds.products.map((p) => p.code));
+  eq(rows("Clientes").length, ds.customers.length + 1, "one duplicate customer");
+  assert(rows("Clientes").some((r) => /@@/.test(r[2])), "a mistyped email");
+  assert(rows("Oportunidades").every((r) => ["Nuevo", "Calificado", "Propuesta", "Ganado"].includes(r[4])), "stages in Spanish");
+  assert(rows("Oportunidades").every((r) => ds.customers.some((c) => c.name === r[1])), "customers by name");
+  assert(rows("Lista de precios").every((r) => / días$/.test(r[5])), "lead times as text");
+  assert(rows("Lista de precios").some((r) => !codes.has(r[1])), "an unknown product code");
+  assert([...codes].some((c) => !rows("Lista de precios").some((r) => r[1] === c)), "a product without a supplier");
+  assert(rows("Catálogo").some((r) => r[5] > r[4]), "a cost above the sale price");
+  assert(rows("Conteo físico").some((r) => r[2] === "Almacén"), "an old location name");
+  assert(rows("Mín y máx").some((r) => r[2] > r[3]), "min > max");
+  const clean = D.rawDataWorkbook(ds, { plant: false });
+  eq(clean["Clientes"].length, ds.customers.length + 1, "no planted error without plant");
+  assert(D.rawDataWorkbook(D.generateCompany("autoparts", "A00999888", { companyName: "Refacciones Ana" }))["Léeme"][0][0].startsWith("Refacciones Ana"));
+
+  // The raw customers sheet, uploaded as it is: some columns map by name, the rest by hand…
+  const S = fresh(); D.initCompany(S, { name: "X", start_date: ds.company.start_date });
+  const parsed = D.parseSheet(raw["Clientes"]);
   const mapping = D.autoMap("customers", parsed.columns);
+  const col = (name) => parsed.columns.find((c) => c.name === name).index;
+  eq(mapping[col("RFC")], "rfc");
+  eq(mapping[col("No. cliente")], null);
   let res = D.testImport(S, "customers", parsed, mapping);
-  assert(res.globalErrors.some((e) => /mapped from 2 columns/.test(e)), "double mapping found");
-  throws(() => D.runImport(S, res), "Fix the errors");
-  eq(S.val("SELECT COUNT(*) FROM partner"), 0, "nothing imported");
-  mapping[parsed.columns.find((c) => c.name === "company").index] = null;
+  assert(res.globalErrors.some((g) => /Required field "Code"/.test(g)), "code not mapped yet");
+  Object.assign(mapping, { [col("No. cliente")]: "code", [col("Razón social")]: "name", [col("Correo electrónico")]: "email", [col("Estatus")]: "lifecycle_stage", [col("Condición de pago")]: "customer_term_id" });
   res = D.testImport(S, "customers", parsed, mapping);
-  const bad = res.rows.find((r) => r.errors.length);
-  assert(bad && /valid email/.test(bad.errors[0].message), "bad email found");
+  // …and the values in the old formats are refused: the student must convert them.
+  const msgs = res.rows.flatMap((r) => r.errors.map((e) => e.message)).join("\n");
+  assert(/"Activo" is not a valid value/.test(msgs), msgs.slice(0, 300));
+  assert(/No matching record found for "30 días"|No matching record found for "15 días"|No matching record found for "45 días"/.test(msgs), msgs.slice(0, 300));
+  assert(/is not a valid email/.test(msgs));
   assert(res.rows.some((r) => r.warnings.some((w) => /duplicate/i.test(w.message))), "duplicate customer warned");
-  res = D.testImport(S, "customers", parsed, mapping, { email: "empty" });
-  assert(res.ok, "email set empty");
-  D.runImport(S, res, "crm_setup.xlsx");
-  eq(S.val("SELECT COUNT(*) FROM partner"), 9);
-  // the rest, with the student's fixes
-  const report = importAll(S, books, { opportunities: { stage_id: "empty" }, vendor_prices: { product_id: "skip" }, stock: { location_id: "empty" }, customers: { email: "empty" } }, (entity, p, m) => {
-    if (entity === "customers") m[p.columns.find((c) => c.name === "company").index] = null;
-    if (entity === "reorder_rules") p.rows = p.rows.map((r) => ({ ...r, cells: Number(r.cells[1]) > Number(r.cells[2]) ? [r.cells[0], r.cells[2], r.cells[1], r.cells[3]] : r.cells }));
-  });
-  for (const r of report) assert(r.res.ok, `${r.entity} still has errors: ${JSON.stringify(r.res.globalErrors)} ${JSON.stringify(r.res.rows.filter((x) => x.errors.length).slice(0, 2))}`);
-  const vp = report.find((r) => r.entity === "vendor_prices").res;
-  eq(vp.skipped, 1, "unknown product row skipped");
-  assert(report.find((r) => r.entity === "products_purchase").res.warningCount >= 1, "cost above sale price warned");
-  const dq = D.dataQuality(S);
-  assert(dq.checks.find((c) => c.id === "product_supplier").issues.length === 1, "one product without supplier");
-  assert(dq.checks.find((c) => c.id === "product_margin").issues.length >= 1, "negative margin flagged");
-  assert(dq.checks.find((c) => c.id === "partner_duplicates").issues.length === 2, "duplicate customer flagged");
-  assert(dq.score < 100);
-  eq(S.val("SELECT COUNT(*) FROM opportunity"), 8);
-  eq(S.val("SELECT COUNT(*) FROM opportunity WHERE stage_id = (SELECT id FROM crm_stage WHERE name = 'New')") >= 1, true);
+  throws(() => D.runImport(S, res), "Fix the errors");
+  eq(S.val("SELECT COUNT(*) FROM partner"), 0, "nothing imported (all or nothing)");
 });
 
 test("import: wrong import order → no matching record (supplier not imported yet)", () => {
-  const ds = D.demoDataset();
-  const books = D.buildWorkbooks(ds, { plant: false });
+  const files = D.templateData(D.demoDataset());
   const S = fresh(); D.initCompany(S, { name: "X" });
-  const p = D.parseSheet(books.srm.VendorPrices);
+  const p = D.parseSheet(files.vendor_prices);
   const res = D.testImport(S, "vendor_prices", p, D.autoMap("vendor_prices", p.columns));
   assert(!res.ok);
   const e = res.rows[0].errors.find((x) => x.field === "vendor_id");
-  assert(/No matching record found for "V004" in field "Supplier"/.test(e.message), e.message);
+  assert(/No matching record found for "V\d+" in field "Supplier"/.test(e.message), e.message);
   eq(e.possible, []);
   // CSV upload, semicolon separated, with an unmapped required field
   const csv = D.parseSheet(parseCSV("codigo;nombre\nV9;Proveedor"));
@@ -446,8 +464,7 @@ test("generator: deterministic, unique per student, every pack loads", () => {
       const S = fresh(); D.loadDataset(S, ds);
       const dq = D.dataQuality(S);
       assert(dq.score >= 90, `${ind} DQ ${dq.score}`);
-      const books = D.buildWorkbooks(ds, { plant: true });
-      eq(Object.keys(books.crm).join(","), "README,Company,Customers,Products,Opportunities");
+      eq(Object.keys(D.rawDataWorkbook(ds)), D.RAW_SHEETS, ind);
     }
   }
 });
@@ -528,14 +545,16 @@ test("exports: event log, star schema, zip, deliverable", () => {
   const html = D.deliverableHTML(S);
   assert(html.includes("Muebles Norte SA") && html.includes("Data quality"), "deliverable");
   // workbook round-trip through SheetJS
-  const books = D.buildWorkbooks(D.demoDataset(), { plant: false });
+  const raw = D.rawDataWorkbook(D.demoDataset(), { plant: false });
   const wb = XLSX.utils.book_new();
-  for (const [name, aoa] of Object.entries(books.srm)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name);
+  for (const [name, aoa] of Object.entries(raw)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name);
   const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" });
   const back = XLSX.read(bytes, { type: "array" });
-  const aoa = XLSX.utils.sheet_to_json(back.Sheets.VendorPrices, { header: 1, raw: true });
+  eq(back.SheetNames, D.RAW_SHEETS, "accented sheet names survive");
+  const aoa = XLSX.utils.sheet_to_json(back.Sheets["Lista de precios"], { header: 1, raw: true });
   eq(aoa.length, 13);
-  eq(aoa[1], ["V004", "SIL-ERG", 1200, 1, 5]);
+  eq(aoa[1].slice(0, 2), ["Ergonomía Industrial SA", "SIL-ERG"]);
+  eq(aoa[1].slice(3), [1200, 1, "5 días"]);
 });
 
 test("challenges: role-based incidents apply, fire and are answered", () => {
@@ -555,7 +574,7 @@ test("challenges: role-based incidents apply, fire and are answered", () => {
     assert(c.applied);
     for (const q of c.questions) D.saveChallengeAnswer(S, c.row.id, q.id, "My answer");
   }
-  const cp = D.checkpoints(S).find((c) => c.id === "s4").items.find((i) => /incident/.test(i.label));
+  const cp = D.checkpoints(S).find((c) => c.id === "ops").items.find((i) => /incident/.test(i.label));
   eq(cp.ok, true);
 });
 
@@ -587,15 +606,25 @@ test("hash chain detects tampering; ACID demo; EDI exchange", () => {
   throws(() => D.importMessage(B, { ...msg, lines: [{ product_code: "NOPE-1", qty: 1 }] }), "same product codes");
 });
 
-test("SQL grading: compareResults ignores column/row order, tolerates rounding", () => {
-  const ref = { columns: ["supplier", "rate"], rows: [["A", 0.5], ["B", 1 / 3]] };
-  eq(D.compareResults({ columns: ["r", "s"], rows: [[0.3333, "B"], [0.5, "A"]] }, ref).ok, true);
-  eq(D.compareResults({ columns: ["s", "r"], rows: [["A", 0.5]] }, ref).ok, false);
-  eq(D.compareResults({ columns: ["s", "r"], rows: [["A", 0.5], ["B", 0.4]] }, ref).ok, false);
-  eq(D.compareResults({ columns: ["s", "r", "extra"], rows: [["A", 0.5, 1], ["B", 0.333333, 2]] }, ref).ok, true, "extra columns allowed");
+test("company at a set-up stage: typed name, same data for the same industry + ID", () => {
+  const counts = (S) => S.get("SELECT (SELECT COUNT(*) FROM partner WHERE is_customer = 1) AS c, (SELECT COUNT(*) FROM partner WHERE is_vendor = 1) AS v, (SELECT COUNT(*) FROM reorder_rule) AS r");
+  const at = (stage, companyName = "") => D.companyAtStage(fresh(), { industry: "pharma", studentId: "a01234567", studentName: "Ana", companyName, stage });
+  const S0 = at(0, "  Farmacias Ana SA  ");
+  eq(D.companyInfo(S0).company_name, "Farmacias Ana SA");
+  eq(D.companyInfo(S0).student_id, "A01234567");
+  eq(counts(S0), { c: 0, v: 0, r: 0 }, "stage 0 is empty: the student imports the workbooks");
+  const S1 = at(1), S2 = at(2), S3 = at(3);
+  assert(counts(S1).c > 0 && counts(S1).v === 0, "CRM done");
+  assert(counts(S2).v > 0 && counts(S2).r === 0, "CRM + SRM done");
+  assert(counts(S3).r > 0, "set-up complete");
+  eq(D.companyInfo(S3).seed, D.companyInfo(S0).seed, "same seed at every stage");
+  eq(D.companyInfo(S1).company_name, D.generateCompany("pharma", "A01234567").company.name, "no typed name → generated name");
+  const raw = D.rawDataWorkbook(D.generateCompany("pharma", "A01234567", { companyName: "Farmacias Ana SA" }));
+  assert(raw["Léeme"][0][0].startsWith("Farmacias Ana SA"), "the raw data carries the typed name");
+  eq(S0.val("SELECT COUNT(*) FROM sqlite_master WHERE name = 'sql_answer'"), 0);
 });
 
-test("checkpoints: sessions 1–3 can be completed on the demo company", () => {
+test("checkpoints: the set-up stages can be completed on the demo company", () => {
   const S = demo();
   D.savePartner(S, { code: "C100", name: "Cliente a mano", is_customer: 1, email: "a@b.mx", phone: "+52 81 1234 5678", city: "Monterrey", segment: "Corporate", demand_avg_week: 2, demand_cv: 0.3 });
   D.saveProduct(S, { code: "NEW-1", name: "Producto nuevo 1", sale_price: 100000, cost: 50000 }, null, "sales");
@@ -615,8 +644,8 @@ test("checkpoints: sessions 1–3 can be completed on the demo company", () => {
   D.addDecision(S, { topic: "supplier choice", decision: "Bajío for big chair orders", reason: "4% cheaper above 20 units" });
   const cps = Object.fromEntries(D.checkpoints(S).map((c) => [c.id, c]));
   const fails = (id) => cps[id].items.filter((i) => !i.ok).map((i) => i.label);
-  eq(fails("s1"), []);
-  eq(fails("s2"), []);
-  eq(fails("s3"), []);
-  eq(fails("mid"), ["SQL set A answered (6 queries)"]);
+  eq(fails("crm"), []);
+  eq(fails("srm"), []);
+  eq(fails("erp"), []);
+  eq(fails("mid"), []);
 });

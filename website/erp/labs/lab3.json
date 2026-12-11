@@ -1,51 +1,33 @@
 {
  "id": "lab3",
- "session": 3,
  "title": {
   "en": "Lab 3 — ERP set-up: inventory, stock count and reorder rules",
   "es": "Lab 3 — Configuración ERP: inventario, conteo físico y reglas de reorden"
  },
  "summary": {
-  "en": "Complete the inventory view, post the opening stock with a physical count, load min/max rules and reach a data-quality score of 95.",
-  "es": "Completa la vista de inventario, registra el inventario inicial con un conteo físico, carga las reglas mín/máx y alcanza 95 de calidad de datos."
+  "en": "Make products stock-tracked, import and apply the physical count, import the reorder rules, and clean the master data until the data-quality score reaches 95.",
+  "es": "Haz que los productos lleven inventario, importa y aplica el conteo físico, importa las reglas de reorden y limpia los datos maestros hasta que la calificación de calidad llegue a 95."
  },
  "intro": {
   "en": "The last department completes the product: inventory. Then the company is ready to operate.",
   "es": "El último departamento completa el producto: inventario. Después la empresa está lista para operar."
  },
  "outro": {
-  "en": "Set-up complete: your company is ready for Session 4. Save your file.",
-  "es": "Configuración completa: tu empresa está lista para la Sesión 4. Guarda tu archivo."
+  "en": "Set-up complete: your company is ready for operations (Lab 4). Save your file.",
+  "es": "Configuración completa: tu empresa está lista para operar (Lab 4). Guarda tu archivo."
  },
  "steps": [
   {
-   "id": "dl",
-   "title": {
-    "en": "Download the ERP workbook",
-    "es": "Descarga el libro de ERP"
-   },
-   "text": {
-    "en": "Download *Session 3 — ERP set-up* from **Import → Setup workbooks** and read its README. Click Done.",
-    "es": "Descarga *Sesión 3 — configuración ERP* desde **Importar → Libros de configuración** y lee su README. Haz clic en Listo."
-   },
-   "route": "#/import/workbooks",
-   "tour": "btn-wb-erp",
-   "check": {
-    "manual": true
-   }
-  },
-  {
    "id": "inv",
    "title": {
-    "en": "Import ProductsInventory",
-    "es": "Importa ProductsInventory"
+    "en": "Import the inventory view",
+    "es": "Importa la vista de inventario"
    },
    "text": {
-    "en": "Upload erp_setup.xlsx and import **ProductsInventory**: products become stock-tracked.",
-    "es": "Sube erp_setup.xlsx e importa **ProductsInventory**: los productos pasan a controlar inventario."
+    "en": "In **Products → ⬆ Import → Products (inventory view)**, fill product code and track inventory (*Inventariable*: Sí → 1) from *Catálogo*: products become stock-tracked.",
+    "es": "En **Productos → ⬆ Importar → Productos (vista de inventario)**, llena clave de producto y lleva inventario (*Inventariable*: Sí → 1) desde *Catálogo*: los productos pasan a llevar inventario."
    },
-   "route": "#/import",
-   "tour": "import-upload",
+   "route": "#/products",
    "check": {
     "sql": "SELECT COUNT(*) FROM product WHERE view_inventory = 1",
     "min": 8
@@ -54,14 +36,14 @@
   {
    "id": "stock",
    "title": {
-    "en": "Import the physical count (Stock)",
-    "es": "Importa el conteo físico (Stock)"
+    "en": "Import the physical count",
+    "es": "Importa el conteo físico"
    },
    "text": {
-    "en": "Import **Stock**. Some rows say location *Stock* instead of *WH/Stock*: the location is optional, so you may choose *Set value as empty* — or fix the file.",
-    "es": "Importa **Stock**. Algunas filas dicen ubicación *Stock* en lugar de *WH/Stock*: la ubicación es opcional, así que puedes elegir *Dejar vacío* — o corregir el archivo."
+    "en": "In **Inventory → Physical inventory → ⬆ Import**, fill the template from *Conteo físico*. Some rows say *Almacén* instead of the location code *WH/Stock*: fix them (or choose *Set value as empty*: the location is optional).",
+    "es": "En **Inventario → Inventario físico → ⬆ Importar**, llena la plantilla desde *Conteo físico*. Algunas filas dicen *Almacén* en lugar del código de ubicación *WH/Stock*: corrígelas (o elige *Dejar el valor vacío*: la ubicación es opcional)."
    },
-   "tour": "import-policies",
+   "route": "#/inventory/count",
    "check": {
     "sql": "SELECT (SELECT COUNT(*) FROM stock_quant WHERE counted IS NOT NULL) + (SELECT COUNT(*) FROM event_log WHERE command = 'applyInventory')",
     "min": 5
@@ -87,19 +69,14 @@
   {
    "id": "rules",
    "title": {
-    "en": "Import ReorderRules",
-    "es": "Importa ReorderRules"
+    "en": "Import the reorder rules",
+    "es": "Importa las reglas de reorden"
    },
    "text": {
-    "en": "Import **ReorderRules**. One rule has min > max: the import refuses everything (all or nothing). Fix the row in the file, load the file again and import.",
-    "es": "Importa **ReorderRules**. Una regla tiene mín > máx: la importación rechaza todo (todo o nada). Corrige la fila en el archivo, cárgalo de nuevo e importa."
+    "en": "In **Inventory → Reorder rules → ⬆ Import**, fill the template from *Mín y máx*. One rule has min > max: the import refuses everything (all or nothing). Fix the row in your file and import it again.",
+    "es": "En **Inventario → Reglas de reorden → ⬆ Importar**, llena la plantilla desde *Mín y máx*. Una regla tiene mín > máx: la importación rechaza todo (todo o nada). Corrige la fila en tu archivo e impórtalo de nuevo."
    },
-   "route": "#/import",
-   "tour": "import-test",
-   "why": {
-    "en": "(s, S) policy: when the forecast falls below min (s), order up to max (S). Max smaller than min makes no sense.",
-    "es": "Política (s, S): cuando el pronóstico baja del mínimo (s), pedir hasta el máximo (S). Un máximo menor que el mínimo no tiene sentido."
-   },
+   "route": "#/inventory/rules",
    "check": {
     "sql": "SELECT COUNT(*) FROM reorder_rule",
     "min": 3
@@ -108,14 +85,14 @@
   {
    "id": "terms",
    "title": {
-    "en": "Import PaymentTerms",
-    "es": "Importa PaymentTerms"
+    "en": "Import the payment terms",
+    "es": "Importa las condiciones de pago"
    },
    "text": {
-    "en": "Import **PaymentTerms** (it adds a 90-day term).",
-    "es": "Importa **PaymentTerms** (agrega un plazo de 90 días)."
+    "en": "In **📥 Import → Payment terms**, fill the template from *Condiciones de pago* (it adds a 90-day term).",
+    "es": "En **📥 Importar → Condiciones de pago**, llena la plantilla desde *Condiciones de pago* (agrega una condición a 90 días)."
    },
-   "tour": "import-run",
+   "route": "#/import/payment_terms",
    "check": {
     "sql": "SELECT COUNT(*) FROM payment_term WHERE code = '90D'",
     "min": 1
@@ -171,12 +148,12 @@
   {
    "id": "checkpoint",
    "title": {
-    "en": "Check Session 3",
-    "es": "Revisa la Sesión 3"
+    "en": "Check the ERP set-up",
+    "es": "Revisa la configuración del ERP"
    },
    "text": {
-    "en": "Open **✅ Checkpoints**: Session 3 must be complete before you start operations.",
-    "es": "Abre **✅ Puntos de control**: la Sesión 3 debe estar completa antes de operar."
+    "en": "Open **✅ Checkpoints**: *ERP set-up* must be complete before you start operations.",
+    "es": "Abre **✅ Puntos de control**: *Configuración del ERP* debe estar completa antes de operar."
    },
    "route": "#/deliverable",
    "check": {

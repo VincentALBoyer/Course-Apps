@@ -52,7 +52,7 @@
 <!-- ═════════════════════════════ ENGLISH ═════════════════════════════ -->
 <article lang="en">
   <h1>📘 EduERP set-up guide</h1>
-  <p class="subtitle">For students on <b>Windows</b> and <b>macOS</b>. Read it once before Session 1; come back to the <a href="#en-trouble">troubleshooting</a> section when something goes wrong.</p>
+  <p class="subtitle">For students on <b>Windows</b> and <b>macOS</b>. Read it once before the first lab; come back to the <a href="#en-trouble">troubleshooting</a> section when something goes wrong.</p>
 
   <div class="alert info">EduERP runs entirely in your browser: <b>nothing is installed and nothing is sent to a server</b>. Your company is <b>one file</b> (<code>.eduerp</code>) that <b>you</b> save on your computer — and hand in at the end.</div>
 
@@ -60,10 +60,10 @@
     <a href="#en-need">1. What you need</a>
     <a href="#en-start">2. Create your company</a>
     <a href="#en-save">3. Save your company file ⚠️</a>
-    <a href="#en-excel">4. The setup workbooks (Excel)</a>
+    <a href="#en-excel">4. Your raw data and the import templates (Excel)</a>
     <a href="#en-import">5. Importing: the messages you will see</a>
     <a href="#en-labs">6. Guided labs, incidents, simulation</a>
-    <a href="#en-sql">7. SQL: the console and other tools</a>
+    <a href="#en-sql">7. Your database: tables, SQL console, other tools</a>
     <a href="#en-bi">8. Power BI and Excel (dashboards)</a>
     <a href="#en-hand">9. What to hand in</a>
     <a href="#en-trouble">10. Troubleshooting</a>
@@ -73,9 +73,9 @@
   <table>
     <tr><th></th><th>Windows 10 / 11</th><th>macOS 12 or later</th></tr>
     <tr><td><b>Browser</b> (any recent version)</td><td><b>Chrome</b> or <b>Edge</b> recommended. Firefox works.</td><td><b>Chrome</b> or <b>Edge</b> recommended. Safari and Firefox work.</td></tr>
-    <tr><td><b>Spreadsheet</b> for the setup workbooks</td><td>Excel (Microsoft 365, school licence), LibreOffice Calc or Google Sheets</td><td>Excel for Mac, Numbers (export to Excel), LibreOffice or Google Sheets</td></tr>
+    <tr><td><b>Spreadsheet</b> for the raw data and the templates</td><td>Excel (Microsoft 365, school licence), LibreOffice Calc or Google Sheets</td><td>Excel for Mac, Numbers (export to Excel), LibreOffice or Google Sheets</td></tr>
     <tr><td>Optional: SQL viewer</td><td colspan="2"><a href="https://sqlitebrowser.org/dl/" rel="noopener">DB Browser for SQLite</a> (free, Windows and macOS) — see <a href="#en-sql">§7</a></td></tr>
-    <tr><td>Dashboards (Session 5)</td><td>Power BI Desktop (free, Microsoft Store)</td><td>Power BI Desktop does not exist for Mac — see <a href="#en-bi">§8</a></td></tr>
+    <tr><td>Dashboards (Lab 5)</td><td>Power BI Desktop (free, Microsoft Store)</td><td>Power BI Desktop does not exist for Mac — see <a href="#en-bi">§8</a></td></tr>
   </table>
   <p><b>Why Chrome or Edge?</b> They can save your company <b>in place</b>: the first <b>💾 Save</b> asks where, the next ones overwrite the same file. Safari and Firefox cannot write to a file, so <b>every Save downloads a new copy</b> (it works, you just have more files to manage — see <a href="#en-save">§3</a>).</p>
   <p>Use a laptop or desktop: the app works on a tablet, but importing Excel files and saving is much easier on a computer. Don't use a private/incognito window (its storage is wiped when you close it).</p>
@@ -83,20 +83,20 @@
   <h2 id="en-start">2. Create your company</h2>
   <ol>
     <li>Open EduERP from the course page.</li>
-    <li>In <b>🚀 Start my company</b>: choose the <b>industry</b> your instructor gave you, type your <b>student ID (matrícula)</b> exactly as in the school system, and your name.</li>
-    <li>Keep <b>Start from: Empty company</b> for Session 1. (If you missed sessions, your instructor may tell you to choose a <i>catch-up</i> level instead.)</li>
-    <li>Press <b>Create my company</b>. You land on <b>Setup workbooks</b>.</li>
+    <li>In <b>🚀 Start my company</b>: type the <b>name of your company</b> (you choose it), choose the <b>industry</b> your instructor gave you, type your <b>student ID (matrícula)</b> exactly as in the school system, and your name.</li>
+    <li>Press <b>Create my company</b>. Your company starts <b>empty</b>, as in a real ERP: you land on <b>📥 Import</b>, where you download your raw data.</li>
   </ol>
-  <p>The same industry + student ID always gives the same company and the same workbooks. That is how your instructor checks your work — and how they can rebuild your starting point if you lose your file.</p>
+  <p>The same industry + student ID always gives the same raw data (customers, products, suppliers). That is how your instructor checks your work — and how they can rebuild a company for you if you lose your file.</p>
+  <p>Just want to look around first? <b>🪑 Explore the demo company</b> opens a ready-made company (it is not your work: don't hand it in).</p>
   <p>Language: the <b>English / Español</b> selector is in the top bar; the theme (light/dark) button is next to it.</p>
 
   <h2 id="en-save">3. Save your company file ⚠️</h2>
-  <p>The app keeps your last state in the browser (the <b>Resume</b> card on the welcome screen), but that is only a safety net: clearing the browser history, another browser or another computer, and it's gone. <b>Your .eduerp file is your work.</b> Save it at the end of every session (and whenever you did something important). <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd> also saves.</p>
+  <p>The app keeps your last state in the browser (the <b>Resume</b> card on the welcome screen), but that is only a safety net: clearing the browser history, another browser or another computer, and it's gone. <b>Your .eduerp file is your work.</b> Save it at the end of every class (and whenever you did something important). <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd> also saves.</p>
   <div class="os">
     <div><h4>Chrome / Edge (Windows and Mac)</h4>
       <ol><li>First <b>💾 Save</b>: a dialog asks where. Create a folder <b>Documents\EduERP</b> (Mac: <b>Documents/EduERP</b>) and save there.</li>
         <li>Next saves: one click, the same file is overwritten. The orange dot on 💾 means “unsaved changes”.</li>
-        <li>Next session: <b>📂 Open a project file</b> → pick that file. Saving then writes to it again (the browser may ask once for permission: allow).</li></ol></div>
+        <li>Next time: <b>📂 Open a project file</b> → pick that file. Saving then writes to it again (the browser may ask once for permission: allow).</li></ol></div>
     <div><h4>Safari / Firefox</h4>
       <ol><li><b>💾 Save</b> downloads <code>A0123…-company.eduerp</code> to your <b>Downloads</b> folder.</li>
         <li>Each save is a new download. Safari/Firefox may name the next one <code>…(1).eduerp</code>, <code>…(2).eduerp</code>: <b>the newest file is the right one</b>. Move it to <b>Documents/EduERP</b> and delete the old copies to avoid confusion.</li>
@@ -112,51 +112,60 @@
       <li>Double-clicking an <code>.eduerp</code> file does nothing useful: always open it <b>from the app</b> (📂 Open).</li>
       <li>iCloud Drive “Optimise Mac Storage” can leave only a placeholder: download the file (cloud icon) before opening it.</li></ul></div>
   </div>
-  <p><b>Back-up:</b> at the end of each session also put a copy in your school OneDrive/Google Drive or email it to yourself. A file is never “broken” by being copied.</p>
+  <p><b>Back-up:</b> at the end of each class also put a copy in your school OneDrive/Google Drive or email it to yourself. A file is never “broken” by being copied.</p>
 
-  <h2 id="en-excel">4. The setup workbooks (Excel)</h2>
-  <p>In Sessions 1–3 you fill your company with master data from three workbooks, one per session: <code>crm_setup.xlsx</code> (customers, products, opportunities), <code>srm_setup.xlsx</code> (suppliers, costs, vendor prices) and <code>erp_setup.xlsx</code> (stock, reorder rules, payment terms). Download yours in <b>Import → Setup workbooks</b>. Each has a <b>README</b> sheet: read it.</p>
+  <h2 id="en-excel">4. Your raw data and the import templates (Excel)</h2>
+  <p>A real company does not start with an empty ERP: it starts with <b>spreadsheets</b>. Yours is in <b>📥 Import → Download my raw data</b>: one Excel workbook (<code>A0123…_raw_data.xlsx</code>) with the sheets the company used before the ERP — <i>Clientes, Catálogo, Oportunidades, Proveedores, Lista de precios, Conteo físico, Mín y máx, Condiciones de pago</i>. Read its <b>Léeme</b> sheet.</p>
+  <p>Moving it into the ERP is <b>your job</b>, section by section, as in Odoo:</p>
+  <ol>
+    <li>Open the section (e.g. <b>CRM → Customers</b>) and click <b>⬆ Import</b>.</li>
+    <li>Download the <b>template</b> (.xlsx or .csv). Its <b>Guideline</b> sheet lists every column: required or not, format, accepted values (payment-term codes, pipeline stages…), an example.</li>
+    <li>Fill the template from the raw sheet: the columns have <b>other names</b>, and some values must be <b>converted</b> — statuses and stages written in Spanish, <i>“30 días”</i> instead of a payment-term code, lead times written as text, one catalog for three product views…</li>
+    <li>Upload it, Test, fix, Import (see §5). Follow the order of the <b>📥 Import</b> page: customers → products → opportunities → suppliers → costs → vendor prices → inventory view → stock count → reorder rules.</li>
+  </ol>
   <ul>
-    <li><b>Keep the .xlsx format</b> and the sheet names and column headers. Add or change rows freely.</li>
-    <li><b>Excel (Windows/Mac):</b> if a yellow bar says <i>Protected View</i>, click <b>Enable Editing</b>. Save with <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd> (format: Excel Workbook).</li>
+    <li><b>Excel (Windows/Mac):</b> if a yellow bar says <i>Protected View</i>, click <b>Enable Editing</b>. Useful: copy/paste columns, Find &amp; Replace (e.g. “ días” → nothing), <code>VLOOKUP</code>/<code>XLOOKUP</code> to turn a name into a code. Save as Excel Workbook (.xlsx).</li>
     <li><b>Numbers (Mac):</b> open the .xlsx, edit, then <b>File → Export To → Excel…</b>. Import the exported file, not the .numbers file.</li>
     <li><b>Google Sheets:</b> File → Import (upload), edit, then <b>File → Download → Microsoft Excel (.xlsx)</b>.</li>
     <li><b>LibreOffice:</b> File → Save As → keep format “Excel 2007-365”.</li>
-    <li><b>CSV</b> also works (one sheet per file): in Excel choose <b>CSV UTF-8</b>. Comma or semicolon separators are both understood. Prefer .xlsx: no accent or decimal problems.</li>
-    <li>Dates as <code>yyyy-mm-dd</code> (e.g. 2027-01-20) or real Excel dates. Money in pesos without IVA, with a decimal point or real numbers (not text like “$1,200”).</li>
+    <li><b>CSV</b> also works: in Excel choose <b>CSV UTF-8</b>. Comma or semicolon separators are both understood. Prefer .xlsx: no accent or decimal problems.</li>
+    <li>Dates as <code>yyyy-mm-dd</code>, <code>dd/mm/yyyy</code> or real Excel dates. Money in pesos without IVA, as numbers. You can also upload a raw sheet as it is and map its columns on the import screen: the Test then shows which values the ERP refuses.</li>
   </ul>
-  <p class="samples"><b>Examples</b> (the demo company, clean): <a href="samples/furniture_demo_crm_setup.xlsx" download>furniture_demo_crm_setup.xlsx</a> <a href="samples/furniture_demo_srm_setup.xlsx" download>srm</a> <a href="samples/furniture_demo_erp_setup.xlsx" download>erp</a> · blank templates: <a href="samples/template_crm_setup.xlsx" download>crm</a> <a href="samples/template_srm_setup.xlsx" download>srm</a> <a href="samples/template_erp_setup.xlsx" download>erp</a> · a semicolon CSV: <a href="samples/Customers_semicolon.csv" download>Customers_semicolon.csv</a></p>
-  <div class="alert warning">Your own workbooks contain <b>a few realistic data problems on purpose</b> (like the ones met when loading data into a real ERP). Finding and fixing them is part of the grade — note what you did in the decision log.</div>
+  <p class="samples"><b>Samples</b>: the demo company's raw data <a href="samples/furniture_demo_raw_data.xlsx" download>furniture_demo_raw_data.xlsx</a> · blank templates (the same as in the app): <a href="samples/templates/template_customers.xlsx" download>customers</a> <a href="samples/templates/template_products_sales.xlsx" download>products</a> <a href="samples/templates/template_opportunities.xlsx" download>opportunities</a> <a href="samples/templates/template_suppliers.xlsx" download>suppliers</a> <a href="samples/templates/template_vendor_prices.xlsx" download>vendor prices</a> · a worked example, the demo moved into the templates: <a href="samples/example_filled/customers.xlsx" download>customers</a> <a href="samples/example_filled/opportunities.xlsx" download>opportunities</a> <a href="samples/example_filled/vendor_prices.xlsx" download>vendor prices</a> · a semicolon CSV: <a href="samples/Customers_semicolon.csv" download>Customers_semicolon.csv</a></p>
+  <div class="alert warning">Your raw data contains <b>a few realistic data problems on purpose</b> (duplicates, mistyped emails, codes that do not exist, an impossible min/max…), like the ones met when moving from Excel to a real ERP. Finding and fixing them is part of the grade — note what you did in the decision log.</div>
 
   <h2 id="en-import">5. Importing: the messages you will see</h2>
   <ol>
-    <li><b>Import → Upload a file</b> (or drag the file onto the page). Pick the sheet; sheets are proposed in the right order.</li>
-    <li>Check the <b>mapping</b>: each column of the file → one field of the app (or <i>Do not import</i>).</li>
+    <li>In the section, <b>⬆ Import</b> → <b>Upload a file</b> (or drag it onto the page). If the file has several sheets, pick one.</li>
+    <li>Check the <b>mapping</b>: each column of the file → one field of the app (or <i>Do not import</i>). Template columns map by themselves.</li>
     <li><b>Test</b>: nothing is saved; one message per problem. Fix and test again.</li>
-    <li><b>Import</b>: all rows in one transaction — if one fails, nothing is saved. The next sheet opens.</li>
+    <li><b>Import</b>: all rows in one transaction — if one fails, nothing is saved.</li>
   </ol>
   <table>
     <tr><th>Message</th><th>Meaning</th><th>What to do</th></tr>
-    <tr><td>Field “Name” is mapped from 2 columns</td><td>Two columns go to the same field (e.g. <i>company</i> and <i>name</i>).</td><td>Set the wrong column to <b>— Do not import —</b>.</td></tr>
+    <tr><td>Field “Name” is mapped from 2 columns</td><td>Two columns go to the same field.</td><td>Set the wrong column to <b>— Do not import —</b>.</td></tr>
     <tr><td>… is not a valid email address</td><td>A typing error in the file.</td><td>Fix the file, or import the field empty and fix it in the contact form.</td></tr>
-    <tr><td>No matching record found for “…”</td><td>A code or name that does not exist (unknown stage, product, supplier, location).</td><td>Correct the value; or choose <b>Set value as empty</b> / <b>Skip the row</b> — and fix it in the app later.</td></tr>
+    <tr><td>“Activo” is not a valid value for “Lifecycle stage”</td><td>A value in the old format.</td><td>Convert it to an accepted value (see the Guideline: prospect, active…).</td></tr>
+    <tr><td>“7 días” is not a number</td><td>Text where a number is expected.</td><td>Keep only the number (Find &amp; Replace).</td></tr>
+    <tr><td>No matching record found for “…”</td><td>A code or name that does not exist (stage in Spanish, “30 días”, unknown product, supplier, location).</td><td>Correct the value; or choose <b>Set value as empty</b> / <b>Skip the row</b> — and fix it in the app later.</td></tr>
     <tr><td>Max (…) is smaller than min (…)</td><td>Impossible reorder rule.</td><td>Fix it in the file and upload it again.</td></tr>
-    <tr><td>Warnings (cost above price, duplicate name…)</td><td>Imported anyway, but suspicious.</td><td>Check <b>Products → Data quality</b>: Session 3 needs a score ≥ 95.</td></tr>
+    <tr><td>Warnings (cost above price, duplicate name…)</td><td>Imported anyway, but suspicious.</td><td>Check <b>Products → Data quality</b>: the ERP set-up checkpoint needs a score ≥ 95.</td></tr>
     <tr><td>Master data can no longer be imported</td><td>You already simulated weeks (the company is in operation).</td><td>Edit the records in the app instead.</td></tr>
   </table>
 
   <h2 id="en-labs">6. Guided labs, incidents, simulation</h2>
   <ul>
-    <li><b>🎓</b> in the top bar opens the guided lab of the session in a side panel. Steps tick themselves when the app sees you did them; <b>Take me there</b> and <b>Show me</b> point at the right button.</li>
+    <li><b>🎓</b> in the top bar opens a guided lab in a side panel. Steps tick themselves when the app sees you did them; <b>Take me there</b> and <b>Show me</b> point at the right button.</li>
     <li><b>🔍 Behind the scenes</b> shows every event, the tables each command read and wrote, and why it happened.</li>
     <li>The <b>date</b> in the top bar is your company's virtual date. <b>+1 day / +1 week</b> move it (trucks arrive, invoices fall due); <b>Simulate</b> plays customers and suppliers for several weeks.</li>
     <li><b>Incidents</b>: apply the one your instructor announces to <i>your</i> company, observe, answer the questions (saved in your file).</li>
     <li><b>Checkpoints</b> show what your instructor will check, live.</li>
   </ul>
 
-  <h2 id="en-sql">7. SQL: the console and other tools</h2>
-  <p>Your <code>.eduerp</code> file <b>is</b> a SQLite database. The app has a read-only <b>SQL console</b> (with the list of tables); SQL sets A and B are answered there and saved in your file. Money is stored in <b>cents</b>: divide by 100.0.</p>
+  <h2 id="en-sql">7. Your database: tables, SQL console, other tools</h2>
+  <p>Your <code>.eduerp</code> file <b>is</b> a SQLite database: every screen reads and writes its tables. <b>🗄️ Database → Tables</b> shows them without any SQL: pick a table, sort, search, and click a value with <b>→</b> to follow a link to another table (e.g. a sales order → its customer); <i>Rows that point to this one</i> shows the other direction. Money is stored in <b>cents</b> (the Tables page shows pesos; untick the box to see the stored value).</p>
   <ul>
+    <li><b>SQL console</b> (read-only, optional): run the example queries, or your own <code>SELECT</code>. Nothing you type can change your company.</li>
     <li><b>DB Browser for SQLite</b> (Windows and macOS, free): <i>Open Database Read Only…</i> → your .eduerp file (choose “All files” in the dialog). Use <b>read-only</b>: changing data outside the app breaks the event log's hash chain, and the checker will flag it.</li>
     <li>macOS: if it says the app “cannot be opened because the developer cannot be verified”, right-click it → <b>Open</b> → Open.</li>
     <li>Python: <code>sqlite3.connect("your-file.eduerp")</code>; pandas: <code>pd.read_sql("SELECT …", con)</code>.</li>
@@ -195,7 +204,7 @@
     <tr><td>“Could not open …” when opening a file</td><td>You picked the wrong file (an .xlsx, an .html deliverable, a partial download). Pick the newest <code>.eduerp</code>.</td></tr>
     <tr><td>Import: “Could not read …”</td><td>The file is not .xlsx/.csv (e.g. .numbers): export it to Excel first. Close the file in Excel before uploading on Windows.</td></tr>
     <tr><td>Accents look wrong (Ã©) after a CSV import</td><td>Save as <b>CSV UTF-8</b>, or better, upload the .xlsx.</td></tr>
-    <tr><td>I lost my file</td><td>Tell your instructor: they can rebuild your <i>starting</i> company from your student ID (not your later work — hence the back-ups).</td></tr>
+    <tr><td>I lost my file</td><td>Tell your instructor: they can rebuild a company with your data from your student ID, at the set-up stage you had reached (not your later work — hence the back-ups).</td></tr>
     <tr><td>The screen is too small / the menu wraps</td><td>Zoom out (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>−</kbd>) or make the window wider.</td></tr>
   </table>
   <p class="muted small">EduERP © 2026 Vincent Boyer, CC BY-NC-SA 4.0. UI inspired by common ERP patterns (Odoo, SAP Fiori, Dynamics 365). <a href="./">← Back to EduERP</a></p>
@@ -204,7 +213,7 @@
 <!-- ═════════════════════════════ ESPAÑOL ═════════════════════════════ -->
 <article lang="es">
   <h1>📘 Guía de configuración de EduERP</h1>
-  <p class="subtitle">Para estudiantes con <b>Windows</b> y <b>macOS</b>. Léela una vez antes de la Sesión 1; regresa a la sección de <a href="#es-trouble">solución de problemas</a> cuando algo falle.</p>
+  <p class="subtitle">Para estudiantes con <b>Windows</b> y <b>macOS</b>. Léela una vez antes del primer laboratorio; regresa a la sección de <a href="#es-trouble">solución de problemas</a> cuando algo falle.</p>
 
   <div class="alert info">EduERP corre completamente en tu navegador: <b>no se instala nada y nada se envía a un servidor</b>. Tu empresa es <b>un archivo</b> (<code>.eduerp</code>) que <b>tú</b> guardas en tu computadora — y que entregas al final.</div>
 
@@ -212,10 +221,10 @@
     <a href="#es-need">1. Qué necesitas</a>
     <a href="#es-start">2. Crea tu empresa</a>
     <a href="#es-save">3. Guarda el archivo de tu empresa ⚠️</a>
-    <a href="#es-excel">4. Los libros de configuración (Excel)</a>
+    <a href="#es-excel">4. Tus datos crudos y las plantillas de importación (Excel)</a>
     <a href="#es-import">5. Importar: los mensajes que verás</a>
     <a href="#es-labs">6. Laboratorios, incidentes, simulación</a>
-    <a href="#es-sql">7. SQL: la consola y otras herramientas</a>
+    <a href="#es-sql">7. Tu base de datos: tablas, consola SQL, otras herramientas</a>
     <a href="#es-bi">8. Power BI y Excel (tableros)</a>
     <a href="#es-hand">9. Qué entregar</a>
     <a href="#es-trouble">10. Solución de problemas</a>
@@ -225,9 +234,9 @@
   <table>
     <tr><th></th><th>Windows 10 / 11</th><th>macOS 12 o posterior</th></tr>
     <tr><td><b>Navegador</b> (versión reciente)</td><td>Se recomienda <b>Chrome</b> o <b>Edge</b>. Firefox funciona.</td><td>Se recomienda <b>Chrome</b> o <b>Edge</b>. Safari y Firefox funcionan.</td></tr>
-    <tr><td><b>Hoja de cálculo</b> para los libros</td><td>Excel (Microsoft 365, licencia escolar), LibreOffice Calc o Google Sheets</td><td>Excel para Mac, Numbers (exportar a Excel), LibreOffice o Google Sheets</td></tr>
+    <tr><td><b>Hoja de cálculo</b> para los datos crudos y las plantillas</td><td>Excel (Microsoft 365, licencia escolar), LibreOffice Calc o Google Sheets</td><td>Excel para Mac, Numbers (exportar a Excel), LibreOffice o Google Sheets</td></tr>
     <tr><td>Opcional: visor SQL</td><td colspan="2"><a href="https://sqlitebrowser.org/dl/" rel="noopener">DB Browser for SQLite</a> (gratis, Windows y macOS) — ver <a href="#es-sql">§7</a></td></tr>
-    <tr><td>Tableros (Sesión 5)</td><td>Power BI Desktop (gratis, Microsoft Store)</td><td>Power BI Desktop no existe para Mac — ver <a href="#es-bi">§8</a></td></tr>
+    <tr><td>Tableros (Lab 5)</td><td>Power BI Desktop (gratis, Microsoft Store)</td><td>Power BI Desktop no existe para Mac — ver <a href="#es-bi">§8</a></td></tr>
   </table>
   <p><b>¿Por qué Chrome o Edge?</b> Pueden guardar tu empresa <b>en el mismo archivo</b>: el primer <b>💾 Guardar</b> pregunta dónde, los siguientes sobrescriben ese archivo. Safari y Firefox no pueden escribir en un archivo, así que <b>cada Guardar descarga una copia nueva</b> (funciona, solo tienes más archivos que ordenar — ver <a href="#es-save">§3</a>).</p>
   <p>Usa una laptop o computadora de escritorio: la app funciona en tableta, pero importar Excel y guardar es mucho más fácil en computadora. No uses una ventana privada/incógnito (su almacenamiento se borra al cerrarla).</p>
@@ -235,20 +244,20 @@
   <h2 id="es-start">2. Crea tu empresa</h2>
   <ol>
     <li>Abre EduERP desde la página del curso.</li>
-    <li>En <b>🚀 Iniciar mi empresa</b>: elige la <b>industria</b> que te asignó tu profesor, escribe tu <b>matrícula</b> exactamente como en el sistema escolar, y tu nombre.</li>
-    <li>Deja <b>Empezar desde: Empresa vacía</b> para la Sesión 1. (Si faltaste a sesiones, tu profesor puede pedirte elegir un nivel de <i>puesta al día</i>.)</li>
-    <li>Presiona <b>Crear mi empresa</b>. Llegas a <b>Libros de configuración</b>.</li>
+    <li>En <b>🚀 Iniciar mi empresa</b>: escribe el <b>nombre de tu empresa</b> (tú lo eliges), elige la <b>industria</b> que te asignó tu profesor, escribe tu <b>matrícula</b> exactamente como en el sistema escolar, y tu nombre.</li>
+    <li>Presiona <b>Crear mi empresa</b>. Tu empresa empieza <b>vacía</b>, como en un ERP real: llegas a <b>📥 Importar</b>, donde descargas tus datos crudos.</li>
   </ol>
-  <p>La misma industria + matrícula siempre da la misma empresa y los mismos libros. Así revisa tu trabajo tu profesor — y así puede reconstruir tu punto de partida si pierdes tu archivo.</p>
+  <p>La misma industria + matrícula siempre da los mismos datos crudos (clientes, productos, proveedores). Así revisa tu trabajo tu profesor — y así puede reconstruirte una empresa si pierdes tu archivo.</p>
+  <p>¿Solo quieres explorar primero? <b>🪑 Explorar la empresa demo</b> abre una empresa ya hecha (no es tu trabajo: no la entregues).</p>
   <p>Idioma: el selector <b>English / Español</b> está en la barra superior; el botón de tema (claro/oscuro) está al lado.</p>
 
   <h2 id="es-save">3. Guarda el archivo de tu empresa ⚠️</h2>
-  <p>La app guarda tu último estado en el navegador (la tarjeta <b>Reanudar</b> en la pantalla de bienvenida), pero es solo una red de seguridad: si borras el historial, cambias de navegador o de computadora, se pierde. <b>Tu archivo .eduerp es tu trabajo.</b> Guárdalo al final de cada sesión (y cada vez que hagas algo importante). <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd> también guarda.</p>
+  <p>La app guarda tu último estado en el navegador (la tarjeta <b>Reanudar</b> en la pantalla de bienvenida), pero es solo una red de seguridad: si borras el historial, cambias de navegador o de computadora, se pierde. <b>Tu archivo .eduerp es tu trabajo.</b> Guárdalo al final de cada clase (y cada vez que hagas algo importante). <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd> también guarda.</p>
   <div class="os">
     <div><h4>Chrome / Edge (Windows y Mac)</h4>
       <ol><li>Primer <b>💾 Guardar</b>: un cuadro pregunta dónde. Crea una carpeta <b>Documentos\EduERP</b> (Mac: <b>Documentos/EduERP</b>) y guarda ahí.</li>
         <li>Siguientes veces: un clic, se sobrescribe el mismo archivo. El punto naranja en 💾 significa “cambios sin guardar”.</li>
-        <li>Siguiente sesión: <b>📂 Abrir un archivo de proyecto</b> → elige ese archivo. Al guardar se vuelve a escribir en él (el navegador puede pedir permiso una vez: acepta).</li></ol></div>
+        <li>La próxima vez: <b>📂 Abrir un archivo de proyecto</b> → elige ese archivo. Al guardar se vuelve a escribir en él (el navegador puede pedir permiso una vez: acepta).</li></ol></div>
     <div><h4>Safari / Firefox</h4>
       <ol><li><b>💾 Guardar</b> descarga <code>A0123…-empresa.eduerp</code> en tu carpeta <b>Descargas</b>.</li>
         <li>Cada guardado es una descarga nueva. Safari/Firefox pueden nombrar la siguiente <code>…(1).eduerp</code>, <code>…(2).eduerp</code>: <b>el archivo más reciente es el correcto</b>. Muévelo a <b>Documentos/EduERP</b> y borra las copias viejas para no confundirte.</li>
@@ -264,53 +273,62 @@
       <li>Hacer doble clic en un <code>.eduerp</code> no sirve: ábrelo siempre <b>desde la app</b> (📂 Abrir).</li>
       <li>iCloud Drive con “Optimizar almacenamiento” puede dejar solo un marcador: descarga el archivo (icono de nube) antes de abrirlo.</li></ul></div>
   </div>
-  <p><b>Respaldo:</b> al final de cada sesión pon también una copia en tu OneDrive/Google Drive escolar o envíatela por correo. Copiar un archivo nunca lo “daña”.</p>
+  <p><b>Respaldo:</b> al final de cada clase pon también una copia en tu OneDrive/Google Drive escolar o envíatela por correo. Copiar un archivo nunca lo “daña”.</p>
 
-  <h2 id="es-excel">4. Los libros de configuración (Excel)</h2>
-  <p>En las Sesiones 1–3 llenas tu empresa con datos maestros de tres libros, uno por sesión: <code>crm_setup.xlsx</code> (clientes, productos, oportunidades), <code>srm_setup.xlsx</code> (proveedores, costos, precios de proveedor) y <code>erp_setup.xlsx</code> (inventario, reglas de reorden, condiciones de pago). Descarga los tuyos en <b>Importar → Libros de configuración</b>. Cada uno tiene una hoja <b>README</b>: léela.</p>
+  <h2 id="es-excel">4. Tus datos crudos y las plantillas de importación (Excel)</h2>
+  <p>Una empresa real no empieza con un ERP vacío: empieza con <b>hojas de cálculo</b>. Las tuyas están en <b>📥 Importar → Descargar mis datos crudos</b>: un libro de Excel (<code>A0123…_raw_data.xlsx</code>) con las hojas que la empresa usaba antes del ERP — <i>Clientes, Catálogo, Oportunidades, Proveedores, Lista de precios, Conteo físico, Mín y máx, Condiciones de pago</i>. Lee su hoja <b>Léeme</b>.</p>
+  <p>Pasarlas al ERP es <b>tu trabajo</b>, sección por sección, como en Odoo:</p>
+  <ol>
+    <li>Abre la sección (p. ej. <b>CRM → Clientes</b>) y haz clic en <b>⬆ Importar</b>.</li>
+    <li>Descarga la <b>plantilla</b> (.xlsx o .csv). Su hoja <b>Guía</b> lista cada columna: obligatoria o no, formato, valores aceptados (códigos de condición de pago, etapas del pipeline…), un ejemplo.</li>
+    <li>Llena la plantilla desde la hoja cruda: las columnas tienen <b>otros nombres</b> y algunos valores deben <b>convertirse</b> — estatus y etapas en español, <i>“30 días”</i> en lugar de un código de condición de pago, tiempos de entrega como texto, un solo catálogo para tres vistas de producto…</li>
+    <li>Súbela, prueba, corrige, importa (ver §5). Sigue el orden de la página <b>📥 Importar</b>: clientes → productos → oportunidades → proveedores → costos → precios de proveedor → vista de inventario → conteo → reglas de reorden.</li>
+  </ol>
   <ul>
-    <li><b>Conserva el formato .xlsx</b>, los nombres de las hojas y los encabezados de columna. Agrega o cambia filas libremente.</li>
-    <li><b>Excel (Windows/Mac):</b> si una barra amarilla dice <i>Vista protegida</i>, haz clic en <b>Habilitar edición</b>. Guarda con <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd> (formato: Libro de Excel).</li>
+    <li><b>Excel (Windows/Mac):</b> si una barra amarilla dice <i>Vista protegida</i>, haz clic en <b>Habilitar edición</b>. Útil: copiar/pegar columnas, Buscar y reemplazar (p. ej. “ días” → nada), <code>BUSCARV</code>/<code>BUSCARX</code> para convertir un nombre en un código. Guarda como Libro de Excel (.xlsx).</li>
     <li><b>Numbers (Mac):</b> abre el .xlsx, edita y luego <b>Archivo → Exportar a → Excel…</b>. Importa el archivo exportado, no el .numbers.</li>
     <li><b>Google Sheets:</b> Archivo → Importar (subir), edita, luego <b>Archivo → Descargar → Microsoft Excel (.xlsx)</b>.</li>
     <li><b>LibreOffice:</b> Archivo → Guardar como → conserva el formato “Excel 2007-365”.</li>
-    <li><b>CSV</b> también funciona (una hoja por archivo): en Excel elige <b>CSV UTF-8</b>. Se entienden separadores coma o punto y coma. Mejor .xlsx: sin problemas de acentos ni decimales.</li>
-    <li>Fechas como <code>aaaa-mm-dd</code> (p. ej. 2027-01-20) o fechas reales de Excel. Dinero en pesos sin IVA, con punto decimal o números reales (no texto como “$1,200”).</li>
+    <li><b>CSV</b> también funciona: en Excel elige <b>CSV UTF-8</b>. Se entienden separadores coma o punto y coma. Mejor .xlsx: sin problemas de acentos ni decimales.</li>
+    <li>Fechas como <code>aaaa-mm-dd</code>, <code>dd/mm/aaaa</code> o fechas reales de Excel. Dinero en pesos sin IVA, como números. También puedes subir una hoja cruda tal cual y mapear sus columnas en la pantalla de importación: la prueba muestra qué valores rechaza el ERP.</li>
   </ul>
-  <p class="samples"><b>Ejemplos</b> (la empresa demo, sin errores): <a href="samples/furniture_demo_crm_setup.xlsx" download>furniture_demo_crm_setup.xlsx</a> <a href="samples/furniture_demo_srm_setup.xlsx" download>srm</a> <a href="samples/furniture_demo_erp_setup.xlsx" download>erp</a> · plantillas vacías: <a href="samples/template_crm_setup.xlsx" download>crm</a> <a href="samples/template_srm_setup.xlsx" download>srm</a> <a href="samples/template_erp_setup.xlsx" download>erp</a> · un CSV con punto y coma: <a href="samples/Customers_semicolon.csv" download>Customers_semicolon.csv</a></p>
-  <div class="alert warning">Tus propios libros contienen <b>a propósito algunos problemas de datos realistas</b> (como los que aparecen al cargar datos en un ERP real). Encontrarlos y corregirlos es parte de la calificación — anota lo que hiciste en la bitácora de decisiones.</div>
+  <p class="samples"><b>Ejemplos</b>: los datos crudos de la empresa demo <a href="samples/furniture_demo_raw_data.xlsx" download>furniture_demo_raw_data.xlsx</a> · plantillas vacías (las mismas que en la app): <a href="samples/templates/template_customers.xlsx" download>clientes</a> <a href="samples/templates/template_products_sales.xlsx" download>productos</a> <a href="samples/templates/template_opportunities.xlsx" download>oportunidades</a> <a href="samples/templates/template_suppliers.xlsx" download>proveedores</a> <a href="samples/templates/template_vendor_prices.xlsx" download>precios de proveedor</a> · un ejemplo resuelto, la demo pasada a las plantillas: <a href="samples/example_filled/customers.xlsx" download>clientes</a> <a href="samples/example_filled/opportunities.xlsx" download>oportunidades</a> <a href="samples/example_filled/vendor_prices.xlsx" download>precios de proveedor</a> · un CSV con punto y coma: <a href="samples/Customers_semicolon.csv" download>Customers_semicolon.csv</a></p>
+  <div class="alert warning">Tus datos crudos contienen <b>a propósito algunos problemas de datos realistas</b> (duplicados, correos mal escritos, claves que no existen, un mín/máx imposible…), como los que aparecen al pasar de Excel a un ERP real. Encontrarlos y corregirlos es parte de la calificación — anota lo que hiciste en la bitácora de decisiones.</div>
 
   <h2 id="es-import">5. Importar: los mensajes que verás</h2>
   <ol>
-    <li><b>Importar → Subir un archivo</b> (o arrastra el archivo a la página). Elige la hoja; las hojas se proponen en el orden correcto.</li>
-    <li>Revisa el <b>mapeo</b>: cada columna del archivo → un campo de la app (o <i>No importar</i>).</li>
+    <li>En la sección, <b>⬆ Importar</b> → <b>Subir un archivo</b> (o arrástralo a la página). Si el archivo tiene varias hojas, elige una.</li>
+    <li>Revisa el <b>mapeo</b>: cada columna del archivo → un campo de la app (o <i>No importar</i>). Las columnas de la plantilla se mapean solas.</li>
     <li><b>Probar</b>: no se guarda nada; un mensaje por problema. Corrige y prueba otra vez.</li>
-    <li><b>Importar</b>: todas las filas en una transacción — si una falla, no se guarda nada. Se abre la siguiente hoja.</li>
+    <li><b>Importar</b>: todas las filas en una transacción — si una falla, no se guarda nada.</li>
   </ol>
   <table>
     <tr><th>Mensaje</th><th>Significado</th><th>Qué hacer</th></tr>
-    <tr><td>El campo “Nombre” está mapeado desde 2 columnas</td><td>Dos columnas van al mismo campo (p. ej. <i>company</i> y <i>name</i>).</td><td>Pon la columna equivocada en <b>— No importar —</b>.</td></tr>
+    <tr><td>El campo “Nombre” está mapeado desde 2 columnas</td><td>Dos columnas van al mismo campo.</td><td>Pon la columna equivocada en <b>— No importar —</b>.</td></tr>
     <tr><td>… no es un correo electrónico válido</td><td>Un error de captura en el archivo.</td><td>Corrige el archivo, o importa el campo vacío y corrígelo en el formulario del contacto.</td></tr>
-    <tr><td>No se encontró ningún registro para “…”</td><td>Un código o nombre que no existe (etapa, producto, proveedor, ubicación desconocidos).</td><td>Corrige el valor; o elige <b>Dejar el valor vacío</b> / <b>Omitir la fila</b> — y corrígelo después en la app.</td></tr>
+    <tr><td>“Activo” no es un valor válido para “Etapa del ciclo de vida”</td><td>Un valor en el formato viejo.</td><td>Conviértelo a un valor aceptado (ver la Guía: prospect, active…).</td></tr>
+    <tr><td>“7 días” no es un número</td><td>Texto donde se espera un número.</td><td>Deja solo el número (Buscar y reemplazar).</td></tr>
+    <tr><td>No se encontró ningún registro para “…”</td><td>Un código o nombre que no existe (etapa en español, “30 días”, producto, proveedor, ubicación desconocidos).</td><td>Corrige el valor; o elige <b>Dejar el valor vacío</b> / <b>Omitir la fila</b> — y corrígelo después en la app.</td></tr>
     <tr><td>El máximo (…) es menor que el mínimo (…)</td><td>Regla de reorden imposible.</td><td>Corrígela en el archivo y súbelo otra vez.</td></tr>
-    <tr><td>Advertencias (costo mayor que el precio, nombre duplicado…)</td><td>Se importó, pero es sospechoso.</td><td>Revisa <b>Productos → Calidad de datos</b>: la Sesión 3 pide una calificación ≥ 95.</td></tr>
+    <tr><td>Advertencias (costo mayor que el precio, nombre duplicado…)</td><td>Se importó, pero es sospechoso.</td><td>Revisa <b>Productos → Calidad de datos</b>: el punto de control de configuración del ERP pide una calificación ≥ 95.</td></tr>
     <tr><td>Ya no se pueden importar datos maestros</td><td>Ya simulaste semanas (la empresa está en operación).</td><td>Edita los registros en la app.</td></tr>
   </table>
 
   <h2 id="es-labs">6. Laboratorios, incidentes, simulación</h2>
   <ul>
-    <li><b>🎓</b> en la barra superior abre el laboratorio guiado de la sesión en un panel lateral. Los pasos se marcan solos cuando la app ve que los hiciste; <b>Llévame ahí</b> y <b>Muéstrame</b> señalan el botón correcto.</li>
+    <li><b>🎓</b> en la barra superior abre un laboratorio guiado en un panel lateral. Los pasos se marcan solos cuando la app ve que los hiciste; <b>Llévame ahí</b> y <b>Muéstrame</b> señalan el botón correcto.</li>
     <li><b>🔍 Detrás de escena</b> muestra cada evento, las tablas que leyó y escribió cada comando, y por qué ocurrió.</li>
     <li>La <b>fecha</b> en la barra superior es la fecha virtual de tu empresa. <b>+1 día / +1 semana</b> la avanzan (llegan camiones, vencen facturas); <b>Simular</b> hace el papel de clientes y proveedores durante varias semanas.</li>
     <li><b>Incidentes</b>: aplica a <i>tu</i> empresa el que anuncie tu profesor, observa y responde las preguntas (se guardan en tu archivo).</li>
     <li><b>Puntos de control</b> muestra en vivo lo que revisará tu profesor.</li>
   </ul>
 
-  <h2 id="es-sql">7. SQL: la consola y otras herramientas</h2>
-  <p>Tu archivo <code>.eduerp</code> <b>es</b> una base de datos SQLite. La app tiene una <b>consola SQL</b> de solo lectura (con la lista de tablas); las series SQL A y B se responden ahí y se guardan en tu archivo. El dinero se guarda en <b>centavos</b>: divide entre 100.0.</p>
+  <h2 id="es-sql">7. Tu base de datos: tablas, consola SQL, otras herramientas</h2>
+  <p>Tu archivo <code>.eduerp</code> <b>es</b> una base de datos SQLite: cada pantalla lee y escribe sus tablas. <b>🗄️ Base de datos → Tablas</b> te las muestra sin nada de SQL: elige una tabla, ordena, busca y haz clic en un valor con <b>→</b> para seguir un vínculo a otra tabla (p. ej. un pedido de venta → su cliente); <i>Filas que apuntan a esta</i> muestra la otra dirección. El dinero se guarda en <b>centavos</b> (la página Tablas muestra pesos; desmarca la casilla para ver el valor guardado).</p>
   <ul>
+    <li><b>Consola SQL</b> (solo lectura, opcional): ejecuta las consultas de ejemplo o tu propio <code>SELECT</code>. Nada de lo que escribas puede cambiar tu empresa.</li>
     <li><b>DB Browser for SQLite</b> (Windows y macOS, gratis): <i>Open Database Read Only…</i> → tu archivo .eduerp (elige “All files” en el cuadro). Usa <b>solo lectura</b>: cambiar datos fuera de la app rompe la cadena de hashes del registro de eventos, y el verificador lo detecta.</li>
-    <li>macOS: si dice que la app “no se puede abrir porque no se puede verificar al desarrollador”, clic derecho → <b>Abrir</b> → Abrir.</li>
+    <li>macOS: si dice que la app “no se puede abrir porque no se puede verificar al desarrollador”, haz clic derecho → <b>Abrir</b> → Abrir.</li>
     <li>Python: <code>sqlite3.connect("tu-archivo.eduerp")</code>; pandas: <code>pd.read_sql("SELECT …", con)</code>.</li>
   </ul>
 
@@ -347,7 +365,7 @@
     <tr><td>“No se pudo abrir …” al abrir un archivo</td><td>Elegiste el archivo equivocado (un .xlsx, un entregable .html, una descarga incompleta). Elige el <code>.eduerp</code> más reciente.</td></tr>
     <tr><td>Importar: “No se pudo leer …”</td><td>El archivo no es .xlsx/.csv (p. ej. .numbers): expórtalo a Excel primero. En Windows, cierra el archivo en Excel antes de subirlo.</td></tr>
     <tr><td>Los acentos se ven mal (Ã©) después de importar un CSV</td><td>Guarda como <b>CSV UTF-8</b>, o mejor, sube el .xlsx.</td></tr>
-    <tr><td>Perdí mi archivo</td><td>Avisa a tu profesor: puede reconstruir tu empresa <i>inicial</i> a partir de tu matrícula (no tu trabajo posterior — por eso los respaldos).</td></tr>
+    <tr><td>Perdí mi archivo</td><td>Avisa a tu profesor: puede reconstruirte una empresa con tus datos a partir de tu matrícula, en la etapa de configuración a la que habías llegado (no tu trabajo posterior — por eso los respaldos).</td></tr>
     <tr><td>La pantalla es pequeña / el menú se parte en dos líneas</td><td>Reduce el zoom (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>−</kbd>) o ensancha la ventana.</td></tr>
   </table>
   <p class="muted small">EduERP © 2026 Vincent Boyer, CC BY-NC-SA 4.0. Interfaz inspirada en patrones comunes de ERP (Odoo, SAP Fiori, Dynamics 365). <a href="./">← Volver a EduERP</a></p>

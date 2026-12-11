@@ -1,13 +1,12 @@
 {
  "id": "lab1",
- "session": 1,
  "title": {
   "en": "Lab 1 — CRM: set up customers, products and the pipeline",
   "es": "Lab 1 — CRM: configura clientes, productos y el pipeline"
  },
  "summary": {
-  "en": "Import your CRM workbook (and fix its data problems), add records by hand, work the pipeline and create a quotation from an opportunity.",
-  "es": "Importa tu libro de CRM (y corrige sus problemas de datos), agrega registros a mano, trabaja el pipeline y crea una cotización desde una oportunidad."
+  "en": "Move the CRM part of your raw data (customers, products, opportunities) into the import templates, import it section by section and fix its data problems; then add records by hand, work the pipeline and create a quotation from an opportunity.",
+  "es": "Pasa la parte CRM de tus datos crudos (clientes, productos, oportunidades) a las plantillas de importación, impórtala sección por sección y corrige sus problemas de datos; luego agrega registros a mano, trabaja el pipeline y crea una cotización desde una oportunidad."
  },
  "intro": {
   "en": "You are setting up the CRM of {{company}}. Real ERP projects start like this: loading master data from spreadsheets — and finding out the spreadsheets are not clean.",
@@ -17,76 +16,72 @@
   "company": "SELECT value FROM settings WHERE key = 'company_name'"
  },
  "outro": {
-  "en": "Session 1 done. Check ✅ Checkpoints, then save your file.",
-  "es": "Sesión 1 terminada. Revisa ✅ Puntos de control y guarda tu archivo."
+  "en": "Lab 1 done. Check ✅ Checkpoints, then save your file.",
+  "es": "Lab 1 terminado. Revisa ✅ Puntos de control y guarda tu archivo."
  },
  "steps": [
   {
    "id": "wb",
    "title": {
-    "en": "Open your setup workbooks",
-    "es": "Abre tus libros de configuración"
+    "en": "Open the Import page",
+    "es": "Abre la página Importar"
    },
    "text": {
-    "en": "Go to **Import → Setup workbooks**. Your workbooks are generated for your company (your industry and student ID).",
-    "es": "Ve a **Importar → Libros de configuración**. Tus libros se generan para tu empresa (tu industria y tu matrícula)."
+    "en": "Open **📥 Import**. It lists every import in order, with its template and the sheet of your raw data that feeds it.",
+    "es": "Abre **📥 Importar**. Lista todas las importaciones en orden, con su plantilla y la hoja de tus datos crudos que la alimenta."
    },
-   "route": "#/import/workbooks",
+   "route": "#/import",
+   "tour": "import-list",
    "check": {
-    "route": "^#/import/workbooks"
+    "route": "^#/import$"
    }
   },
   {
    "id": "dl",
    "title": {
-    "en": "Download the CRM workbook",
-    "es": "Descarga el libro de CRM"
+    "en": "Download your raw data",
+    "es": "Descarga tus datos crudos"
    },
    "text": {
-    "en": "Click **Download my workbook** in *Session 1 — CRM set-up* and open it in Excel (or LibreOffice / Google Sheets). Read the README sheet. Then click Done.",
-    "es": "Haz clic en **Descargar mi libro** en *Sesión 1 — configuración CRM* y ábrelo en Excel (o LibreOffice / Google Sheets). Lee la hoja README. Luego haz clic en Listo."
+    "en": "Click **Download my raw data**: one Excel workbook with the spreadsheets your company used before the ERP. Open it (Excel, LibreOffice or Google Sheets) and read the *Léeme* sheet. Then click Done.",
+    "es": "Haz clic en **Descargar mis datos crudos**: un libro de Excel con las hojas de cálculo que tu empresa usaba antes del ERP. Ábrelo (Excel, LibreOffice o Google Sheets) y lee la hoja *Léeme*. Luego haz clic en Listo."
    },
-   "tour": "btn-wb-crm",
+   "tour": "btn-raw-data",
    "check": {
     "manual": true
    }
   },
   {
-   "id": "company",
+   "id": "tpl",
    "title": {
-    "en": "Import the Company sheet",
-    "es": "Importa la hoja Company"
+    "en": "Get the Customers template",
+    "es": "Obtén la plantilla de Clientes"
    },
    "text": {
-    "en": "Go to **Import**, upload the workbook (crm_setup.xlsx). The *Company* sheet is selected. Check the mapping, press **Test**, then **Import**.",
-    "es": "Ve a **Importar**, sube el libro (crm_setup.xlsx). La hoja *Company* queda seleccionada. Revisa el mapeo, presiona **Probar** y luego **Importar**."
+    "en": "Open **CRM → Customers** and click **⬆ Import**. Download the template (.xlsx) and read its **Guideline**: the columns, which ones are required, the formats and the accepted values.",
+    "es": "Abre **CRM → Clientes** y haz clic en **⬆ Importar**. Descarga la plantilla (.xlsx) y lee su **Guía**: las columnas, cuáles son obligatorias, los formatos y los valores aceptados."
    },
-   "route": "#/import",
-   "tour": "import-upload",
-   "why": {
-    "en": "Importing writes every row in one transaction: if one row fails, nothing is saved (atomicity).",
-    "es": "Importar escribe todas las filas en una sola transacción: si una fila falla, no se guarda nada (atomicidad)."
-   },
+   "route": "#/crm/customers",
+   "tour": "btn-import",
    "check": {
-    "sql": "SELECT COUNT(*) FROM import_log WHERE entity = 'company'",
-    "min": 1
+    "route": "^#/import/customers"
    }
   },
   {
    "id": "customers",
    "title": {
-    "en": "Import Customers — read the errors",
-    "es": "Importa Customers — lee los errores"
+    "en": "Import your customers",
+    "es": "Importa tus clientes"
    },
    "text": {
-    "en": "Select the **Customers** sheet and press **Test**. You will get problems: two columns mapped to the same field, an invalid email, a possible duplicate customer. Fix them (mapping: set the wrong column to *Do not import*; fix the email in the file or choose *Set value as empty*), Test again, then Import.",
-    "es": "Selecciona la hoja **Customers** y presiona **Probar**. Aparecerán problemas: dos columnas mapeadas al mismo campo, un correo inválido, un posible cliente duplicado. Corrígelos (mapeo: pon la columna equivocada en *No importar*; corrige el correo en el archivo o elige *Dejar vacío*), prueba de nuevo e importa."
+    "en": "Copy the customers of the raw sheet *Clientes* into the template. The columns have other names, and two need other values: *Estatus* → prospect / active / at_risk / lost, *Condición de pago* → a payment-term code (see the sheet *Condiciones de pago*). Upload the template, press **Test**, fix, then **Import**.",
+    "es": "Copia los clientes de la hoja cruda *Clientes* a la plantilla. Las columnas tienen otros nombres y dos necesitan otros valores: *Estatus* → prospect / active / at_risk / lost, *Condición de pago* → un código de condición de pago (ver la hoja *Condiciones de pago*). Sube la plantilla, presiona **Probar**, corrige y luego **Importar**."
+   },
+   "hint": {
+    "en": "The Test will also find an invalid email, and a warning about a duplicate name is not blocking, but note it: you will clean it in Lab 3 (ERP set-up). You can also upload the raw sheet itself and map its columns on the import screen: try it, and see which values the ERP refuses.",
+    "es": "La prueba también encontrará un correo inválido; una advertencia de nombre duplicado no bloquea, pero anótala: la limpiarás en el Lab 3 (configuración del ERP). También puedes subir la hoja cruda tal cual y mapear sus columnas en la pantalla de importación: pruébalo y ve qué valores rechaza el ERP."
    },
    "tour": "import-test",
-   "hint": {
-    "en": "The column **company** contains your company's name, not the customer's: it must not be imported. A warning about a duplicate name is not blocking, but note it: you will clean it in Session 3.",
-    "es": "La columna **company** contiene el nombre de tu empresa, no del cliente: no debe importarse. Una advertencia de nombre duplicado no bloquea, pero anótala: la limpiarás en la Sesión 3."
-   },
    "check": {
     "sql": "SELECT COUNT(*) FROM partner WHERE is_customer = 1",
     "min": 6
@@ -95,14 +90,14 @@
   {
    "id": "products",
    "title": {
-    "en": "Import Products (sales view)",
-    "es": "Importa Products (vista de ventas)"
+    "en": "Import your products (sales view)",
+    "es": "Importa tus productos (vista de ventas)"
    },
    "text": {
-    "en": "Select the **Products** sheet, Test, Import. Sales creates the product with a sale price; purchasing and inventory complete it in later sessions.",
-    "es": "Selecciona la hoja **Products**, prueba e importa. Ventas crea el producto con su precio de venta; compras e inventario lo completan en sesiones posteriores."
+    "en": "In **Products → ⬆ Import → Products (sales view)**, fill the template from *Catálogo*: code, name, category, unit, sale price, can be sold (*Sí* → 1), popularity. Cost and inventory come in later labs.",
+    "es": "En **Productos → ⬆ Importar → Productos (vista de ventas)**, llena la plantilla desde *Catálogo*: clave, nombre, categoría, unidad, precio de venta, se puede vender (*Sí* → 1), popularidad. El costo y el inventario vienen en laboratorios posteriores."
    },
-   "tour": "import-run",
+   "route": "#/products",
    "check": {
     "sql": "SELECT COUNT(*) FROM product WHERE view_sales = 1",
     "min": 8
@@ -111,18 +106,14 @@
   {
    "id": "opps",
    "title": {
-    "en": "Import Opportunities",
-    "es": "Importa Opportunities"
+    "en": "Import your opportunities",
+    "es": "Importa tus oportunidades"
    },
    "text": {
-    "en": "Select **Opportunities**, Test. One stage is unknown — compare with the *Possible values*. Fix the file (or choose a policy), then Import.",
-    "es": "Selecciona **Opportunities** y prueba. Una etapa no existe — compárala con los *Valores posibles*. Corrige el archivo (o elige una política) e importa."
+    "en": "In **CRM → Pipeline → ⬆ Import**, fill the template from *Oportunidades*. The customer can be its code or its exact name; the stage must be one of the pipeline's stages (New, Qualified, Proposition, Won), not the Spanish names of the old sheet. *Vendedor* is not imported.",
+    "es": "En **CRM → Pipeline → ⬆ Importar**, llena la plantilla desde *Oportunidades*. El cliente puede ser su código o su nombre exacto; la etapa debe ser una de las etapas del pipeline (New, Qualified, Proposition, Won), no los nombres en español de la hoja vieja. *Vendedor* no se importa."
    },
-   "tour": "import-policies",
-   "hint": {
-    "en": "The pipeline stages are New, Qualified, Proposition and Won.",
-    "es": "Las etapas del pipeline son New, Qualified, Proposition y Won."
-   },
+   "route": "#/crm",
    "check": {
     "sql": "SELECT COUNT(*) FROM opportunity",
     "min": 6
@@ -260,12 +251,12 @@
   {
    "id": "checkpoint",
    "title": {
-    "en": "Check Session 1",
-    "es": "Revisa la Sesión 1"
+    "en": "Check the CRM set-up",
+    "es": "Revisa la configuración del CRM"
    },
    "text": {
-    "en": "Open **✅ Checkpoints**: every Session 1 line should be green.",
-    "es": "Abre **✅ Puntos de control**: todas las líneas de la Sesión 1 deben estar en verde."
+    "en": "Open **✅ Checkpoints**: every *CRM set-up* line should be green.",
+    "es": "Abre **✅ Puntos de control**: todas las líneas de *Configuración del CRM* deben estar en verde."
    },
    "route": "#/deliverable",
    "check": {

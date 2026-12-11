@@ -13,16 +13,8 @@ const ref = (table, opts = {}) => ({ table, by: ["code", "name"], ...opts });
 
 /** Field types: text, email, int, number, money (pesos → cents), bool, date, enum, ref, pct (0–100 → 0–1). */
 export const ENTITIES = {
-  company: {
-    label: "Company", session: 1, sheet: "Company", single: true,
-    fields: [
-      { key: "company_name", label: "Company name", type: "text", required: true, aliases: ["company", "name"] },
-      { key: "student_id", label: "Student ID", type: "text", aliases: ["matricula", "matrícula", "id"] },
-      { key: "student_name", label: "Student name", type: "text", aliases: ["student"] },
-    ],
-  },
   customers: {
-    label: "Customers", session: 1, sheet: "Customers", key: "code", locked: true,
+    label: "Customers", sheet: "Customers", key: "code", locked: true,
     fields: [
       { key: "code", label: "Code", type: "text", required: true, aliases: ["customer code", "ref", "reference", "codigo", "código"] },
       { key: "name", label: "Name", type: "text", required: true, aliases: ["customer", "customer name", "company", "company name", "razon social", "nombre"] },
@@ -39,7 +31,7 @@ export const ENTITIES = {
     ],
   },
   products_sales: {
-    label: "Products (sales view)", session: 1, sheet: "Products", key: "code", view: "sales", locked: true,
+    label: "Products (sales view)", sheet: "Products", key: "code", view: "sales", locked: true,
     fields: [
       { key: "code", label: "Code", type: "text", required: true, aliases: ["product code", "internal reference", "default code", "sku"] },
       { key: "name", label: "Name", type: "text", required: true, aliases: ["product", "product name", "nombre"] },
@@ -51,7 +43,7 @@ export const ENTITIES = {
     ],
   },
   opportunities: {
-    label: "Opportunities", session: 1, sheet: "Opportunities",
+    label: "Opportunities", sheet: "Opportunities",
     fields: [
       { key: "name", label: "Opportunity", type: "text", required: true, aliases: ["name", "opportunity name", "title"] },
       { key: "partner_id", label: "Customer", type: "ref", required: true, ref: ref("partner", { where: "is_customer = 1" }), aliases: ["customer code", "customer", "partner"] },
@@ -61,7 +53,7 @@ export const ENTITIES = {
     ],
   },
   suppliers: {
-    label: "Suppliers", session: 2, sheet: "Suppliers", key: "code", locked: true,
+    label: "Suppliers", sheet: "Suppliers", key: "code", locked: true,
     fields: [
       { key: "code", label: "Code", type: "text", required: true, aliases: ["supplier code", "vendor code", "ref", "codigo"] },
       { key: "name", label: "Name", type: "text", required: true, aliases: ["supplier", "vendor", "supplier name", "nombre"] },
@@ -77,7 +69,7 @@ export const ENTITIES = {
     ],
   },
   products_purchase: {
-    label: "Products (purchasing view)", session: 2, sheet: "ProductsPurchasing", view: "purchase", locked: true,
+    label: "Products (purchasing view)", sheet: "ProductsPurchasing", view: "purchase", locked: true,
     fields: [
       { key: "id", label: "Product", type: "ref", required: true, ref: ref("product"), aliases: ["product code", "product", "code"] },
       { key: "cost", label: "Cost", type: "money", min: 0, required: true, aliases: ["standard cost", "cost price", "standard price", "costo"] },
@@ -85,7 +77,7 @@ export const ENTITIES = {
     ],
   },
   vendor_prices: {
-    label: "Vendor prices", session: 2, sheet: "VendorPrices", locked: true,
+    label: "Vendor prices", sheet: "VendorPrices", locked: true,
     fields: [
       { key: "vendor_id", label: "Supplier", type: "ref", required: true, ref: ref("partner", { where: "is_vendor = 1" }), aliases: ["supplier code", "vendor code", "supplier", "vendor", "partner"] },
       { key: "product_id", label: "Product", type: "ref", required: true, ref: ref("product"), aliases: ["product code", "product"] },
@@ -95,7 +87,7 @@ export const ENTITIES = {
     ],
   },
   products_inventory: {
-    label: "Products (inventory view)", session: 3, sheet: "ProductsInventory", view: "inventory", locked: true,
+    label: "Products (inventory view)", sheet: "ProductsInventory", view: "inventory", locked: true,
     fields: [
       { key: "id", label: "Product", type: "ref", required: true, ref: ref("product"), aliases: ["product code", "product", "code"] },
       { key: "track_inventory", label: "Track inventory", type: "bool", aliases: ["stock tracked", "storable", "is storable", "track inventory"] },
@@ -103,7 +95,7 @@ export const ENTITIES = {
     ],
   },
   stock: {
-    label: "Stock (physical count)", session: 3, sheet: "Stock",
+    label: "Stock (physical count)", sheet: "Stock",
     fields: [
       { key: "product_id", label: "Product", type: "ref", required: true, ref: ref("product"), aliases: ["product code", "product"] },
       { key: "location_id", label: "Location", type: "ref", ref: ref("location"), aliases: ["location", "warehouse location"] },
@@ -111,7 +103,7 @@ export const ENTITIES = {
     ],
   },
   reorder_rules: {
-    label: "Reorder rules", session: 3, sheet: "ReorderRules", locked: true,
+    label: "Reorder rules", sheet: "ReorderRules", locked: true,
     fields: [
       { key: "product_id", label: "Product", type: "ref", required: true, ref: ref("product"), aliases: ["product code", "product"] },
       { key: "min_qty", label: "Min", type: "number", min: 0, required: true, aliases: ["min qty", "minimum", "product min qty", "reorder point"] },
@@ -120,7 +112,7 @@ export const ENTITIES = {
     ],
   },
   payment_terms: {
-    label: "Payment terms", session: 3, sheet: "PaymentTerms", key: "code", locked: true,
+    label: "Payment terms", sheet: "PaymentTerms", key: "code", locked: true,
     fields: [
       { key: "code", label: "Code", type: "text", required: true },
       { key: "name", label: "Name", type: "text", required: true },
@@ -129,8 +121,68 @@ export const ENTITIES = {
   },
 };
 
-/** Workbook sheet name → entity (for "import the whole workbook in order"). */
-export const SHEET_ENTITY = Object.fromEntries(Object.entries(ENTITIES).map(([id, e]) => [norm(e.sheet), id]));
+/** Template column (row 1 of the template) and an example value, per field. */
+const TEMPLATE = {
+  customers: { code: ["code", "C001"], name: ["name", "Comercial del Norte SA de CV"], email: ["email", "compras@comnorte.mx"], phone: ["phone", "+52 81 1234 5678"], city: ["city", "Monterrey"],
+    rfc: ["rfc", "CNO010203AB1"], segment: ["segment", "Corporate"], lifecycle_stage: ["lifecycle_stage", "prospect"], demand_avg_week: ["avg_qty_week", 4], demand_cv: ["variability_cv", 0.35],
+    payment_delay_days: ["payment_delay_days", 30], customer_term_id: ["payment_term", "30D"] },
+  products_sales: { code: ["code", "SIL-ERG"], name: ["name", "Silla ergonómica"], category: ["category", "Sillas"], uom: ["uom", "pza"], sale_price: ["sale_price", 4890], can_sell: ["can_sell", 1], demand_weight: ["demand_weight", 1.5] },
+  opportunities: { name: ["name", "20 sillas para oficina nueva"], partner_id: ["customer", "C001"], expected_revenue: ["expected_revenue", 97800], stage_id: ["stage", "Qualified"], expected_close: ["expected_close", "2027-02-15"] },
+  suppliers: { code: ["code", "V001"], name: ["name", "Maderas del Bajío SA de CV"], email: ["email", "ventas@maderasbajio.mx"], phone: ["phone", "+52 477 123 4567"], city: ["city", "León"], rfc: ["rfc", "MBA990101XY2"],
+    kraljic_impact: ["kraljic_impact", 4], kraljic_risk: ["kraljic_risk", 2], vendor_term_id: ["payment_term", "30D"], reliability: ["reliability_pct", 92], defect_rate: ["defect_pct", 1.5] },
+  products_purchase: { id: ["product", "SIL-ERG"], cost: ["cost", 2950], can_purchase: ["can_purchase", 1] },
+  vendor_prices: { vendor_id: ["supplier", "V001"], product_id: ["product", "SIL-ERG"], price: ["price", 2950], min_qty: ["min_qty", 10], lead_time_days: ["lead_time_days", 7] },
+  products_inventory: { id: ["product", "SIL-ERG"], track_inventory: ["track_inventory", 1], cost_method: ["cost_method", "standard"] },
+  stock: { product_id: ["product", "SIL-ERG"], location_id: ["location", "WH/Stock"], counted: ["counted_qty", 24] },
+  reorder_rules: { product_id: ["product", "SIL-ERG"], min_qty: ["min_qty", 8], max_qty: ["max_qty", 30], auto: ["auto", 0] },
+  payment_terms: { code: ["code", "90D"], name: ["name", "90 days"], days: ["days", 90] },
+};
+for (const [id, cols] of Object.entries(TEMPLATE)) for (const f of ENTITIES[id].fields) [f.col, f.ex] = cols[f.key] || [f.key, ""];
+
+/** The imports in the order references need (a price needs its supplier and product first). */
+export const IMPORT_ORDER = ["customers", "products_sales", "opportunities", "suppliers", "products_purchase", "vendor_prices", "products_inventory", "stock", "reorder_rules", "payment_terms"];
+/** What must be imported before (references). */
+export const IMPORT_NEEDS = {
+  opportunities: ["customers"], products_purchase: ["products_sales"], vendor_prices: ["suppliers", "products_sales"],
+  products_inventory: ["products_sales"], stock: ["products_sales"], reorder_rules: ["products_sales"],
+};
+
+function formatOf(S, f) {
+  const lim = [f.min !== undefined ? `≥ ${f.min}` : "", f.max !== undefined ? `≤ ${f.max}` : ""].filter(Boolean).join(", ");
+  const base = {
+    text: t("Text"), email: t("Email address (name@domain.com)"), int: t("Whole number"), number: t("Number (decimal point or comma)"),
+    money: t("Amount in MXN without IVA, e.g. 1250.50 (no currency text)"), bool: t("1 = yes, 0 = no (Yes/No and Sí/No also work)"),
+    date: t("Date: yyyy-mm-dd or dd/mm/yyyy"), pct: t("Percentage: 92 means 92 % (0.92 also works)"),
+    enum: t("One of: {v}", { v: (f.values || []).join(", ") }),
+    ref: t("Code (or exact name) of an existing record"),
+  }[f.type] || f.type;
+  let values = "";
+  if (f.type === "ref" && S) {
+    const list = possibleValues(S, f.ref);
+    values = list.length ? t("Possible values now: {v}", { v: list.slice(0, 25).join(", ") + (list.length > 25 ? "…" : "") }) : t("None yet: import them first");
+  }
+  return [base, lim, values].filter(Boolean).join(" · ");
+}
+
+/**
+ * The import template of one entity: { [sheet]: [header row], Guideline: rows }.
+ * The guideline lists each column, whether it is required, the format and
+ * the values accepted (read from the open company when S is given).
+ */
+export function templateSheets(S, entityId) {
+  const e = ENTITIES[entityId];
+  const needs = (IMPORT_NEEDS[entityId] || []).map((n) => t(ENTITIES[n].label));
+  const guide = [
+    [t("Import template — {x}", { x: t(e.label) })],
+    [t("One row per record. Keep the column names of row 1 (any other name can be matched on the import screen). Do not merge cells or add totals.")],
+    needs.length ? [t("References: import {x} first. A reference is the code of the record (or its exact name).", { x: needs.join(", ") })] : [""],
+    [""],
+    [t("Column"), t("Field in the app"), t("Required"), t("Format and accepted values"), t("Example")],
+    ...e.fields.map((f) => [f.col, t(f.label), f.required ? t("yes") : "", formatOf(S, f), f.ex]),
+  ];
+  return { [e.sheet]: [e.fields.map((f) => f.col)], [t("Guideline")]: guide };
+}
+
 
 // ── parsing and mapping ──────────────────────────────────────────────────
 /** aoa = array of arrays (first row = header if header=true). */
@@ -154,7 +206,7 @@ export function autoMap(entityId, columns) {
   const mapping = {};
   for (const c of columns) {
     const n = norm(c.name);
-    const f = e.fields.find((f) => norm(f.key) === n || norm(f.label) === n) || e.fields.find((f) => (f.aliases || []).some((a) => norm(a) === n));
+    const f = e.fields.find((f) => norm(f.col || f.key) === n || norm(f.key) === n || norm(f.label) === n) || e.fields.find((f) => (f.aliases || []).some((a) => norm(a) === n));
     mapping[c.index] = f ? f.key : null;
   }
   return mapping;
@@ -334,16 +386,13 @@ export function runImport(S, test, fileName = "") {
 }
 
 function tableOf(entityId) {
-  return { company: "settings", customers: "partner", suppliers: "partner", products_sales: "product", products_purchase: "product", products_inventory: "product", vendor_prices: "vendor_price", stock: "stock_quant", reorder_rules: "reorder_rule", opportunities: "opportunity", payment_terms: "payment_term" }[entityId];
+  return { customers: "partner", suppliers: "partner", products_sales: "product", products_purchase: "product", products_inventory: "product", vendor_prices: "vendor_price", stock: "stock_quant", reorder_rules: "reorder_rule", opportunities: "opportunity", payment_terms: "payment_term" }[entityId];
 }
 
 function clean(d) { const o = {}; for (const [k, v] of Object.entries(d)) if (v !== undefined) o[k] = v; return o; }
 
 function writeRow(S, entityId, e, d) {
   switch (entityId) {
-    case "company":
-      for (const k of ["company_name", "student_id", "student_name"]) if (d[k]) S.setSetting(k, d[k]);
-      return;
     case "customers": case "suppliers": {
       const existing = S.get("SELECT * FROM partner WHERE code = ?", [d.code]);
       const flag = entityId === "customers" ? { is_customer: 1 } : { is_vendor: 1 };

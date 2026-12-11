@@ -13,24 +13,16 @@ export function welcome(ctx) {
   const industry = h("select", { id: "w-industry", data: { tour: "w-industry" } }, D.PACK_IDS.map((id) => h("option", { value: id }, tr(D.PACKS[id].label))));
   const sid = h("input", { id: "w-sid", type: "text", placeholder: "A01234567", autocomplete: "off", data: { tour: "w-sid" } });
   const sname = h("input", { id: "w-sname", type: "text", placeholder: t("First and last name"), data: { tour: "w-sname" } });
-  const start = h("select", { id: "w-start", data: { tour: "w-start" } },
-    h("option", { value: "0" }, t("Empty company — I import my workbooks (Session 1)")),
-    h("option", { value: "1" }, t("Catch-up: CRM set-up done (start of Session 2)")),
-    h("option", { value: "2" }, t("Catch-up: CRM + SRM done (start of Session 3)")),
-    h("option", { value: "3" }, t("Catch-up: set-up complete (start of Session 4)")));
+  const cname = h("input", { id: "w-company", type: "text", placeholder: t("e.g. Muebles Ana SA de CV"), autocomplete: "off", data: { tour: "w-company" } });
   const create = () => act(() => {
+    const company = cname.value.trim();
+    if (!company) { notify(t("Type the name of your company."), "error"); cname.focus(); return; }
     const id = sid.value.trim();
     if (!id) { notify(t("Enter your student ID: it makes your company unique."), "error"); sid.focus(); return; }
-    const ds = D.generateCompany(industry.value, id, { studentName: sname.value.trim() });
-    const S = new Store(ctx.SQL);
-    const n = Number(start.value);
-    if (n === 0) D.initCompany(S, { name: ds.company.name, industry: ds.company.industry, student_id: ds.company.student_id, student_name: sname.value.trim(), start_date: ds.company.start_date, seed: ds.company.seed });
-    else {
-      D.loadDataset(S, { ...ds, company: { ...ds.company, student_name: sname.value.trim() } }, { parts: ["crm", "srm", "erp"].slice(0, n) });
-    }
+    const S = D.companyAtStage(new Store(ctx.SQL), { industry: industry.value, studentId: id, studentName: sname.value.trim(), companyName: company, stage: 0 });
     ctx.openCompany(S, { dirty: true });
-    location.hash = n === 0 ? "#/import/workbooks" : "#/";
-    notify(t("Welcome to {c}!", { c: ds.company.name }), "success");
+    location.hash = "#/import";
+    notify(t("Welcome to {c}!", { c: company }), "success");
   });
   const openFile = async () => {
     const f = await pickProjectFile();
@@ -48,11 +40,11 @@ export function welcome(ctx) {
     h("div", { class: "wcards" },
       h("div", { class: "wcard primary", data: { tour: "w-new" } },
         h("h2", null, "🚀 ", t("Start my company")),
+        h("label", { class: "fd" }, h("span", null, t("Company name"), h("b", { class: "req" }, " *")), cname),
         h("label", { class: "fd" }, h("span", null, t("Industry")), industry),
         h("label", { class: "fd" }, h("span", null, t("Student ID (matrícula)"), h("b", { class: "req" }, " *")), sid),
         h("label", { class: "fd" }, h("span", null, t("Your name")), sname),
-        h("label", { class: "fd" }, h("span", null, t("Start from")), start),
-        h("p", { class: "small muted" }, t("Same industry + same ID → same company. Your instructor can rebuild it if you lose your file.")),
+        h("p", { class: "small muted" }, t("Your industry and student ID choose your customers, products and suppliers (same inputs → same data). Then you load them from your raw data, section by section.")),
         btn(t("Create my company"), create, { primary: true, tour: "w-create" })),
       h("div", { class: "wcol" },
         saved ? h("div", { class: "wcard", data: { tour: "w-resume" } },
@@ -83,7 +75,7 @@ export function home(ctx) {
   const appsTiles = [
     ["crm", "🤝", "CRM", "#/crm"], ["sales", "🧾", "Sales", "#/sales"], ["inventory", "📦", "Inventory", "#/inventory"], ["purchase", "🛒", "Purchase", "#/purchase"],
     ["invoicing", "💰", "Invoicing", "#/invoicing"], ["contacts", "👥", "Contacts", "#/contacts"], ["products", "🏷️", "Products", "#/products"], ["kpi", "📊", "KPIs", "#/kpi"],
-    ["flow", "🔀", "Flow", "#/flow"], ["sql", "🗄️", "SQL", "#/sql"], ["import", "📥", "Import", "#/import"], ["labs", "🎓", "Labs", "#/labs"],
+    ["flow", "🔀", "Flow", "#/flow"], ["sql", "🗄️", "Database", "#/sql/tables"], ["import", "📥", "Import", "#/import"], ["labs", "🎓", "Labs", "#/labs"],
     ["incidents", "⚡", "Incidents", "#/incidents"], ["deliverable", "✅", "Checkpoints", "#/deliverable"], ["hood", "🔧", "Under the hood", "#/hood"], ["settings", "⚙️", "Settings", "#/settings"],
   ];
   const empty = !S.get("SELECT 1 FROM product") && !S.get("SELECT 1 FROM partner");
@@ -91,7 +83,7 @@ export function home(ctx) {
     h("div", { class: "home-head" },
       h("div", null, h("h1", null, c.company_name), h("p", { class: "muted" }, [tr(D.PACKS[c.industry]?.label) || c.industry, c.student_id && `${t("Student")} ${c.student_id}`, c.student_name, `${t("Virtual date")} ${fmtDate(c.virtual_date)}`, Number(c.weeks_simulated) ? t("{w} week(s) simulated", { w: c.weeks_simulated }) : null].filter(Boolean).join(" · "))),
       ctx.fileName ? h("span", { class: "muted small" }, "💾 ", ctx.fileName, ctx.dirty ? ` (${t("unsaved changes")})` : "") : h("span", { class: "muted small" }, t("Not saved to a file yet — use 💾 Save."))),
-    empty ? h("div", { class: "alert info" }, t("Your company is empty. Start with Session 1: "), h("a", { href: "#/import/workbooks", data: { tour: "home-workbooks" } }, t("download your setup workbooks and import them")), t(" — or open the guided lab 🎓.")) : null,
+    empty ? h("div", { class: "alert info" }, t("Your company is empty. Start here: "), h("a", { href: "#/import", data: { tour: "home-workbooks" } }, t("download your raw data and import it section by section")), t(" — or open the guided lab 🎓.")) : null,
     h("nav", { class: "appgrid", "aria-label": t("Apps") }, appsTiles.map(([id, icon, label, href]) => h("a", { href, class: "app-tile", data: { tour: `app-${id}` } }, h("span", { class: "app-icon", "aria-hidden": "true" }, icon), h("span", null, t(label))))),
     h("h2", null, t("To do")),
     h("div", { class: "tiles" },

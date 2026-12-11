@@ -6,7 +6,7 @@ import { t } from "../../core/i18n.js?v=dev";
 import { fmtMoney, fmtDate, fmtNum, fmtPct, diffDays } from "../../core/util.js?v=dev";
 import * as D from "../../domain/index.js?v=dev";
 import { vs } from "../ctx.js?v=dev";
-import { controlPanel, btn, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section } from "../components.js?v=dev";
+import { controlPanel, btn, importButton, listView, badge, statusBar, smartButtons, fieldGrid, notebook, glossaryTip, chart, kpiTile, PALETTE, section } from "../components.js?v=dev";
 import { numIn } from "../inputs.js?v=dev";
 import { chatter, dataTab } from "../behind.js?v=dev";
 
@@ -34,7 +34,7 @@ export function overview(ctx) {
         { key: "value", label: t("Value (cost)"), fmt: (v) => fmtMoney(v, { decimals: 0 }), sum: (rs) => fmtMoney(rs.reduce((s, r) => s + r.value, 0), { decimals: 0 }) },
       ],
       rows, onOpen: (r) => (location.hash = `#/products/${r.id}?tab=inventory`),
-      empty: t("No stockable product yet. Import your ProductsInventory and Stock sheets (Session 3)."),
+      empty: t("No stockable product yet. Import the inventory view of your products (Products → ⬆ Import) and the physical count."),
     }));
 }
 
@@ -178,7 +178,7 @@ export function replenishment(ctx) {
           btn(r.auto ? t("Manual") : t("Automate"), (e) => { e.stopPropagation(); act(() => D.setRuleAuto(S, r.id, !r.auto)); }, { small: true, tour: `btn-automate-${r.code}`, title: r.auto ? t("Back to manual ordering") : t("Order automatically when forecast < min") }),
           r.to_order > 0 && !r.snoozed ? btn(t("Snooze"), (e) => { e.stopPropagation(); act(() => D.snoozeRule(S, r.id, 7)); }, { small: true }) : r.snoozed ? h("span", { class: "muted small" }, t("snoozed")) : null) },
       ],
-      rows, empty: showAll ? t("No reorder rule yet. Create them in Inventory → Reorder rules or import ReorderRules (Session 3).") : t("Nothing to replenish: every forecast is above its minimum. ✓"),
+      rows, empty: showAll ? t("No reorder rule yet. Create them in Inventory → Reorder rules (New or ⬆ Import).") : t("Nothing to replenish: every forecast is above its minimum. ✓"),
     }));
 }
 
@@ -187,7 +187,7 @@ export function count(ctx) {
   const rows = D.stockOverview(S).filter((r) => r.track_inventory && r.active);
   const pending = rows.filter((r) => r.counted !== null && r.counted !== undefined).length;
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Physical inventory") }], buttons: [glossaryTip("count"),
+    controlPanel({ crumbs: [{ label: t("Physical inventory") }], buttons: [glossaryTip("count"), importButton(["stock"]),
       btn(t("Apply all"), async () => {
         if (!pending) { notify(t("Enter at least one counted quantity first."), "error"); return; }
         if (await confirmBox(t("Replace the on-hand quantity of {n} product(s) by the counted quantity?", { n: pending }), { ok: t("Apply") })) act(() => { const n = D.applyInventory(S); notify(t("{n} adjustment(s) posted.", { n }), "success"); });
@@ -217,7 +217,7 @@ export function rules(ctx) {
     { key: "auto", label: t("Order automatically"), type: "checkbox", value: false },
   ], { tour: "rule-dialog", onSubmit: (v) => D.saveReorderRule(S, v) });
   return h("div", null,
-    controlPanel({ crumbs: [{ label: t("Reorder rules") }], buttons: [btn(t("New"), add, { primary: true, tour: "btn-new-rule" }), glossaryTip("reorder_rule")] }),
+    controlPanel({ crumbs: [{ label: t("Reorder rules") }], buttons: [btn(t("New"), add, { primary: true, tour: "btn-new-rule" }), importButton(["reorder_rules"]), glossaryTip("reorder_rule")] }),
     listView({
       tour: "rules-list",
       columns: [

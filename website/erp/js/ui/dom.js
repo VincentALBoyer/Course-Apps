@@ -5,6 +5,7 @@ import { t } from "../core/i18n.js?v=dev";
 /** h("div", {class: "x", on: {click: fn}, data: {tour: "id"}}, child, "text", [more]) */
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
+  let value;
   if (attrs && (typeof attrs !== "object" || attrs instanceof Node || Array.isArray(attrs))) { kids.unshift(attrs); attrs = null; }
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
@@ -13,10 +14,12 @@ export function h(tag, attrs, ...kids) {
     else if (k === "on") for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
     else if (k === "data") for (const [dk, dv] of Object.entries(v)) { if (dv !== null && dv !== undefined) el.dataset[dk] = dv; }
     else if (k === "html") el.innerHTML = v;
+    else if (k === "value") value = v; // set as a property, after the children (a textarea or select ignores the attribute)
     else if (k in el && typeof v !== "string" && k !== "list") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
   append(el, kids);
+  if (value !== undefined) el.value = value;
   return el;
 }
 function append(el, kids) {

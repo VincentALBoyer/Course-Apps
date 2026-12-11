@@ -30,10 +30,10 @@ export function resolveRoles(S) {
   return r;
 }
 
-/** The incidents of the module (one per session, plus a finance one). */
+/** The incidents of the module (one per stage, plus a finance one). */
 export const CHALLENGES = [
   {
-    id: "s1-churn", session: 1,
+    id: "s1-churn",
     title: { en: "Incident 1 — a key customer churns", es: "Incidente 1 — un cliente clave se va" },
     story: { en: "{second_customer} tells your sales team they are moving to a competitor. Their open opportunities are lost.", es: "{second_customer} avisa a tu equipo de ventas que se va con la competencia. Sus oportunidades abiertas se pierden." },
     roles: ["second_customer"],
@@ -45,7 +45,7 @@ export const CHALLENGES = [
     ],
   },
   {
-    id: "s2-price", session: 2,
+    id: "s2-price",
     title: { en: "Incident 2 — a strategic supplier raises prices 15 %", es: "Incidente 2 — un proveedor estratégico sube precios 15 %" },
     story: { en: "{strategic_supplier} announces a 15 % increase on every price, effective today.", es: "{strategic_supplier} anuncia un aumento de 15 % en todos sus precios, a partir de hoy." },
     roles: ["strategic_supplier"],
@@ -57,7 +57,7 @@ export const CHALLENGES = [
     ],
   },
   {
-    id: "s3-count", session: 3,
+    id: "s3-count",
     title: { en: "Incident 3 — the physical count does not match the system", es: "Incidente 3 — el conteo físico no coincide con el sistema" },
     story: { en: "A cycle count finds fewer units of {best_product} on the shelf than the system says.", es: "Un conteo cíclico encuentra menos unidades de {best_product} en el anaquel de las que dice el sistema." },
     roles: ["best_product"],
@@ -69,7 +69,7 @@ export const CHALLENGES = [
     ],
   },
   {
-    id: "s4-surge", session: 4,
+    id: "s4-surge",
     title: { en: "Incident 4 — demand surge + supplier delay", es: "Incidente 4 — aumento de demanda + retraso del proveedor" },
     story: { en: "Demand for {best_product} triples for two weeks while {main_supplier} announces 10 days of delay. Its next bill will need a careful check, and {top_customer} will pay late.", es: "La demanda de {best_product} se triplica por dos semanas mientras {main_supplier} anuncia 10 días de retraso. Su siguiente factura necesitará una revisión cuidadosa y {top_customer} pagará tarde." },
     roles: ["best_product", "main_supplier", "top_customer"],

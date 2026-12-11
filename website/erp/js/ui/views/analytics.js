@@ -22,7 +22,7 @@ export function kpiPanel(ctx) {
     open[x.key] ? h("div", { class: "kpi-detail" }, h("code", null, t(x.formula)), h("table", { class: "mini" }, h("tbody", null, x.numbers.map(([a, b]) => h("tr", null, h("th", { class: "text" }, t(a)), h("td", null, String(b ?? "—"))))))) : null);
   return h("div", null,
     controlPanel({ crumbs: [{ label: t("KPI panel") }], buttons: [btn(t("Export star schema"), () => (location.hash = "#/reports/export"), { small: true })] }),
-    h("p", { class: "muted" }, t("Period: {a} → {b} ({d} days). Each KPI shows its formula and the numbers used, so you can recompute it by hand or in SQL (set B).", { a: fmtDate(k.period.from), b: fmtDate(k.period.to), d: k.period.days })),
+    h("p", { class: "muted" }, t("Period: {a} → {b} ({d} days). Each KPI shows its formula and the numbers used, so you can recompute it by hand (or with the tables of 🗄️ Database).", { a: fmtDate(k.period.from), b: fmtDate(k.period.to), d: k.period.days })),
     k.groups.map((g) => section(t(g.title), h("div", { class: "kpi-grid" }, g.list.map(card)))),
     section(t("OTIF detail"), listView({ columns: [{ key: "number", label: t("Order"), text: true }, { key: "commitment_date", label: t("Commitment date"), fmt: fmtDate }, { key: "ordered", label: t("Ordered") }, { key: "delivered_by_commitment", label: t("Delivered by commitment") }, { key: "otif", label: "OTIF", fmt: (v) => (v ? "✓" : "✗") }], rows: k.otif, empty: t("No order due yet.") })));
 }

@@ -11,8 +11,8 @@ ROUTES = ["#/", "#/crm", "#/crm/list", "#/crm/customers", "#/crm/dashboard", "#/
           "#/inventory/rules", "#/inventory/dashboard", "#/purchase", "#/purchase/vendors", "#/purchase/prices", "#/purchase/compare",
           "#/purchase/kraljic", "#/purchase/scorecard", "#/purchase/dashboard", "#/invoicing", "#/invoicing/bills", "#/invoicing/payments",
           "#/invoicing/match", "#/contacts", "#/contacts/new?type=customer", "#/contacts/new?type=vendor", "#/contacts/1", "#/products",
-          "#/products/quality", "#/products/1", "#/kpi", "#/reports", "#/reports/export", "#/flow", "#/sql", "#/sql/set/A", "#/sql/set/B",
-          "#/import", "#/import/workbooks", "#/import/history", "#/labs", "#/incidents", "#/deliverable", "#/deliverable/decisions",
+          "#/products/quality", "#/products/1", "#/kpi", "#/reports", "#/reports/export", "#/flow", "#/sql", "#/sql/tables", "#/sql/tables/sale_order", "#/sql/tables/partner?id=1", "#/sql/tables/event_log",
+          "#/import", "#/import/customers", "#/import/products_sales", "#/import/vendor_prices", "#/import/stock", "#/import/history", "#/labs", "#/incidents", "#/deliverable", "#/deliverable/decisions",
           "#/hood", "#/hood/chain", "#/hood/edi", "#/settings"]
 DOCS = ["#/sales/order/1", "#/inventory/picking/1", "#/purchase/order/1", "#/invoicing/invoice/1", "#/invoicing/invoice/2"]
 # Same word in both languages (or a code/name).

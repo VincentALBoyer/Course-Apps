@@ -1,8 +1,7 @@
-/* Instructor checker: load the students' .eduerp files (and, optionally,
- * the SQL answer keys) and get one table with every checkpoint, the
- * data-quality score, the hash-chain status and the graded SQL answers.
- * Also: class workbooks in one zip, and rebuilding a student's base
- * company. Everything stays in this browser: no file is uploaded. */
+/* Instructor checker: load the students' .eduerp files and get one table
+ * with every checkpoint, the data-quality score and the hash-chain status.
+ * Also: the class's raw-data workbooks in one zip, and rebuilding a student's company at
+ * any set-up stage. Everything stays in this browser: no file is uploaded. */
 import { h, notify, download } from "./ui/dom.js?v=dev";
 import { Store, loadSQL } from "./core/store.js?v=dev";
 import * as D from "./domain/index.js?v=dev";
@@ -15,7 +14,9 @@ import { suggestedName } from "./ui/files.js?v=dev";
 
 const WASM = new URL("../../shared/vendor/sql-wasm.wasm", import.meta.url).href;
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const state = { SQL: null, keys: {}, subs: [], open: null };
+const state = { SQL: null, subs: [], open: null };
+const CP_IDS = ["crm", "srm", "erp", "mid", "ops", "final"];
+const CP_HEAD = { crm: "CRM", srm: "SRM", erp: "ERP set-up", mid: "Mid", ops: "Operations", final: "Final" };
 
 // ── grading one file ────────────────────────────────────────────────────
 function grade(name, bytes) {
@@ -25,15 +26,6 @@ function grade(name, bytes) {
     const cps = D.checkpoints(S);
     const chain = D.verifyChain(S);
     const dq = D.dataQuality(S);
-    const sql = {};
-    for (const [setId, key] of Object.entries(state.keys)) {
-      const saved = Object.fromEntries(S.all("SELECT question_id, query FROM sql_answer WHERE set_id = ?", [setId]).map((r) => [r.question_id, r.query]));
-      const results = key.questions.map((q) => ({ id: q.id, points: q.points ?? 1, query: saved[q.id] || "", ...D.gradeAnswer(S, q, saved[q.id]) }));
-      const max = results.reduce((s, r) => s + r.points, 0);
-      const got = results.reduce((s, r) => s + (r.status === "ok" ? r.points : 0), 0);
-      sql[setId] = { results, got, max };
-    }
-    const answeredSets = S.all("SELECT set_id, COUNT(*) AS n FROM sql_answer GROUP BY set_id");
     const challenges = D.challengeList(S).filter((x) => x.applied).map((x) => ({ id: x.id, title: x.title, questions: x.questions, answers: x.answers }));
     const decisions = S.all("SELECT date, topic, decision, reason FROM decision_log ORDER BY id");
     const labs = S.all("SELECT lab_id, COUNT(*) AS n FROM lab_progress GROUP BY lab_id");
@@ -43,7 +35,7 @@ function grade(name, bytes) {
     // The base data is generated from (industry, student ID): check the seed.
     let seedOk = null;
     try { if (c.industry && c.student_id && D.PACKS[c.industry]) seedOk = D.generateCompany(c.industry, c.student_id).company.seed === c.seed; } catch (e) { seedOk = null; }
-    return { name, ok: true, c, cps, chain, dq: dq.score, sql, answeredSets, challenges, decisions, labs, userHashes, userEvents, lastReal, seedOk, flags: [] };
+    return { name, ok: true, c, cps, chain, dq: dq.score, challenges, decisions, labs, userHashes, userEvents, lastReal, seedOk, flags: [] };
   } catch (e) {
     return { name, ok: false, error: e.message, flags: [] };
   } finally { S.close(); }
@@ -70,21 +62,6 @@ function crossFlags() {
 }
 
 // ── loading ─────────────────────────────────────────────────────────────
-async function addKeys(files) {
-  for (const f of files) {
-    try {
-      const k = JSON.parse(await f.text());
-      if (!k.set || !Array.isArray(k.questions)) throw new Error("not an EduERP answer key");
-      state.keys[k.set] = k;
-      notify(`Answer key ${k.set} loaded (${k.questions.length} questions)`, "success");
-    } catch (e) { notify(`${f.name}: ${e.message}`, "error"); }
-  }
-  // re-grade what is already loaded
-  state.subs = state.subs.map((s) => (s.bytes ? { ...grade(s.name, s.bytes), bytes: s.bytes } : s));
-  crossFlags();
-  render();
-}
-
 async function addSubs(files) {
   const list = [...files].filter((f) => /\.(eduerp|sqlite|db)$/i.test(f.name));
   if (!list.length) { notify("No .eduerp file in the selection.", "error"); return; }
@@ -101,18 +78,14 @@ async function addSubs(files) {
 
 // ── export ──────────────────────────────────────────────────────────────
 function exportCSV() {
-  const sets = Object.keys(state.keys).sort();
-  const qids = sets.flatMap((s) => state.keys[s].questions.map((q) => q.id));
-  const cpIds = ["s1", "s2", "s3", "mid", "s4", "final"];
+  const cpIds = CP_IDS;
   const head = ["file", "student_id", "student_name", "company", "industry", "virtual_date", "weeks_simulated", "chain_ok", "data_quality",
-    ...cpIds.map((i) => `${i}_done`), ...cpIds.map((i) => `${i}_complete`), ...sets.map((s) => `sql_${s}_score`), ...qids, "decisions", "incidents_applied", "user_events", "flags"];
+    ...cpIds.map((i) => `${i}_done`), ...cpIds.map((i) => `${i}_complete`), "decisions", "incidents_applied", "user_events", "flags"];
   const rows = state.subs.map((s) => {
-    if (!s.ok) return [s.name, "", "", "", "", "", "", "", "", ...cpIds.map(() => ""), ...cpIds.map(() => ""), ...sets.map(() => ""), ...qids.map(() => ""), "", "", "", `ERROR: ${s.error}`];
+    if (!s.ok) return [s.name, "", "", "", "", "", "", "", "", ...cpIds.map(() => ""), ...cpIds.map(() => ""), "", "", "", `ERROR: ${s.error}`];
     const cp = Object.fromEntries(s.cps.map((x) => [x.id, x]));
     return [s.name, s.c.student_id, s.c.student_name, s.c.company_name, s.c.industry, s.c.virtual_date, s.c.weeks_simulated, s.chain.ok ? 1 : 0, s.dq,
       ...cpIds.map((i) => `${cp[i].done}/${cp[i].items.length}`), ...cpIds.map((i) => (cp[i].complete ? 1 : 0)),
-      ...sets.map((k) => (s.sql[k] ? `${s.sql[k].got}/${s.sql[k].max}` : "")),
-      ...sets.flatMap((k) => (s.sql[k] ? s.sql[k].results.map((r) => r.status) : state.keys[k].questions.map(() => ""))),
       s.decisions.length, s.challenges.length, s.userEvents, s.flags.map((f) => f.text).join("; ")];
   });
   download(aoaCSV([head, ...rows]), "eduerp_class_check.csv", "text/csv;charset=utf-8");
@@ -130,35 +103,32 @@ function parseClassList(text) {
     if (!line.trim()) continue;
     const cells = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
     if (i === 0 && /student/i.test(cells[0])) continue; // header
-    const [id, ind, ...name] = cells;
+    const [id, ind, name = "", company = ""] = cells;
     const industry = industryId(ind);
     if (!id || !industry) { bad.push(line); continue; }
-    out.push({ id, industry, name: name.join(" ").trim() });
+    out.push({ id, industry, name, company });
   }
   return { out, bad };
 }
 function classWorkbooks(text) {
   const { out, bad } = parseClassList(text);
-  if (bad.length) notify(`${bad.length} line(s) skipped (student_id, industry, name): ${bad.slice(0, 3).join(" | ")}`, "warning", 8000);
+  if (bad.length) notify(`${bad.length} line(s) skipped (student_id, industry, name, company): ${bad.slice(0, 3).join(" | ")}`, "warning", 8000);
   if (!out.length) { notify("No valid line.", "error"); return; }
   const files = [];
   const index = [["student_id", "industry", "name", "company"]];
   for (const s of out) {
-    const ds = D.generateCompany(s.industry, s.id, { studentName: s.name });
-    const wbs = D.buildWorkbooks(ds);
-    for (const part of ["crm", "srm", "erp"]) files.push({ name: `${s.id}/${s.id}_${D.WORKBOOK_INFO[part].file}`, data: workbookBytes(wbs[part]) });
+    const ds = D.generateCompany(s.industry, s.id, { studentName: s.name, companyName: s.company });
+    files.push({ name: `${s.id}_raw_data.xlsx`, data: workbookBytes(D.rawDataWorkbook(ds)) });
     index.push([s.id, s.industry, s.name, ds.company.name]);
   }
   files.push({ name: "class_index.csv", data: aoaCSV(index) });
-  download(makeZip(files), "eduerp_class_workbooks.zip", "application/zip");
-  notify(`${out.length} student(s): ${files.length - 1} workbooks.`, "success");
+  download(makeZip(files), "eduerp_class_raw_data.zip", "application/zip");
+  notify(`${out.length} student(s): ${files.length - 1} raw-data workbooks.`, "success");
 }
-function rebuild(id, industry, level, name) {
+const STAGES = ["Empty company (nothing imported yet)", "CRM set-up done", "CRM + SRM set-up done", "Set-up complete (CRM + SRM + ERP)"];
+function rebuild(id, industry, stage, name, company) {
   if (!id.trim()) { notify("Student ID?", "error"); return; }
-  const ds = D.generateCompany(industry, id.trim(), { studentName: name.trim() });
-  const S = new Store(state.SQL);
-  if (Number(level) === 0) D.initCompany(S, { name: ds.company.name, industry: ds.company.industry, student_id: ds.company.student_id, student_name: name.trim(), start_date: ds.company.start_date, seed: ds.company.seed });
-  else D.loadDataset(S, { ...ds, company: { ...ds.company, student_name: name.trim() } }, { parts: ["crm", "srm", "erp"].slice(0, Number(level)) });
+  const S = D.companyAtStage(new Store(state.SQL), { industry, studentId: id.trim(), studentName: name.trim(), companyName: company.trim(), stage: Number(stage) });
   download(S.export(), suggestedName(S), "application/octet-stream");
   S.close();
 }
@@ -178,14 +148,12 @@ const dropzone = (label, onFiles, input) => h("div", { class: "dropzone small", 
 const pill = (ok, text) => h("span", { class: ["badge", ok === true ? "badge-green" : ok === false ? "badge-red" : "badge-grey"] }, text);
 
 function summaryTable() {
-  const sets = Object.keys(state.keys).sort();
   if (!state.subs.length) return h("p", { class: "muted" }, "No submission loaded yet.");
-  const cpIds = ["s1", "s2", "s3", "mid", "s4", "final"];
-  const cpHead = { s1: "S1 CRM", s2: "S2 SRM", s3: "S3 ERP", mid: "Mid", s4: "S4 Pipeline", final: "Final" };
+  const cpIds = CP_IDS, cpHead = CP_HEAD;
   return h("div", { class: "table-wrap" }, h("table", { class: "list checker-table", "data-testid": "checker-table" },
     h("thead", null, h("tr", null,
       ["File", "Student", "Company", "Virtual date", "Weeks", "Chain", "DQ"].map((x) => h("th", { class: "text" }, x)),
-      cpIds.map((i) => h("th", null, cpHead[i])), sets.map((k) => h("th", null, `SQL ${k}`)), h("th", null, "Decisions"), h("th", null, "Incidents"), h("th", { class: "text" }, "Flags"))),
+      cpIds.map((i) => h("th", null, cpHead[i])), h("th", null, "Decisions"), h("th", null, "Incidents"), h("th", { class: "text" }, "Flags"))),
     h("tbody", null, state.subs.map((s) => {
       if (!s.ok) return h("tr", { class: "row-error" }, h("td", { class: "text" }, s.name), h("td", { class: "text", colspan: 20 }, pill(false, "cannot open"), " ", s.error));
       const cp = Object.fromEntries(s.cps.map((x) => [x.id, x]));
@@ -198,7 +166,6 @@ function summaryTable() {
         h("td", { class: "text" }, pill(s.chain.ok, s.chain.ok ? "intact" : `broken #${s.chain.brokenAt}`)),
         h("td", null, pill(s.dq >= D.DQ_TARGET, String(s.dq))),
         cpIds.map((i) => h("td", null, pill(cp[i].complete, `${cp[i].done}/${cp[i].items.length}`))),
-        sets.map((k) => h("td", null, s.sql[k] ? pill(s.sql[k].got === s.sql[k].max ? true : s.sql[k].got ? null : false, `${s.sql[k].got}/${s.sql[k].max}`) : "—")),
         h("td", null, s.decisions.length),
         h("td", null, s.challenges.length),
         h("td", { class: "text small" }, s.flags.length ? s.flags.map((f) => h("div", { class: "flag" }, "⚠ ", f.text)) : ""));
@@ -213,11 +180,6 @@ function detail(s) {
     h("div", { class: "cp-grid" }, s.cps.map((cp) => h("div", { class: "cp-card" },
       h("h3", null, cp.title, " ", pill(cp.complete, `${cp.done}/${cp.items.length}`)),
       h("ul", { class: "checklist" }, cp.items.map((i) => h("li", { class: i.ok ? "ok" : "ko" }, i.ok ? "✅ " : "⬜ ", i.label, i.detail ? h("span", { class: "muted small" }, ` (${i.detail})`) : null)))))),
-    Object.entries(s.sql).map(([k, r]) => h("div", null,
-      h("h3", null, `SQL set ${k}: ${r.got}/${r.max}`),
-      h("table", { class: "list" }, h("thead", null, h("tr", null, h("th", { class: "text" }, "Q"), h("th", { class: "text" }, "Result"), h("th", { class: "text" }, "Student query"))),
-        h("tbody", null, r.results.map((x) => h("tr", null, h("td", { class: "text" }, x.id), h("td", { class: "text" }, pill(x.status === "ok" ? true : x.status === "missing" ? null : false, x.status), " ", h("span", { class: "small muted" }, x.reason)),
-          h("td", { class: "text" }, h("pre", { class: "sql-small" }, x.query || "—")))))))),
     h("h3", null, `Incidents (${s.challenges.length})`),
     s.challenges.length ? s.challenges.map((c) => h("div", { class: "cp-card" }, h("b", null, typeof c.title === "object" ? c.title.en : c.title),
       h("ol", null, c.questions.map((q) => h("li", null, h("div", { class: "small muted" }, typeof q.q === "object" ? q.q.en : (q.text?.en || q.q || q.id)), h("div", null, c.answers[q.id] || h("i", { class: "muted" }, "no answer"))))))) : h("p", { class: "muted" }, "None applied."),
@@ -227,22 +189,19 @@ function detail(s) {
 
 function render() {
   const root = document.getElementById("checker");
-  const keyIn = fileInput(".json,application/json", true, addKeys);
   const subIn = fileInput(".eduerp,.sqlite,.db", true, addSubs);
-  const classText = h("textarea", { rows: 5, placeholder: "student_id, industry, name\nA01234567, furniture, Ana López\nA07654321, pharma, Luis Pérez", "aria-label": "Class list" });
+  const classText = h("textarea", { rows: 5, placeholder: "student_id, industry, name, company\nA01234567, furniture, Ana López, Muebles Ana SA\nA07654321, pharma, Luis Pérez, Farma Luis SA", "aria-label": "Class list" });
   const rbId = h("input", { type: "text", placeholder: "A01234567", "aria-label": "Student ID" });
   const rbName = h("input", { type: "text", placeholder: "Name (optional)", "aria-label": "Student name" });
   const rbInd = h("select", { "aria-label": "Industry" }, D.PACK_IDS.map((id) => h("option", { value: id }, `${D.PACKS[id].label.en} (${id})`)));
-  const rbLvl = h("select", { "aria-label": "Level" }, ["Empty company (Session 1)", "CRM done (Session 2)", "CRM + SRM done (Session 3)", "Set-up complete (Session 4)"].map((l, i) => h("option", { value: i }, l)));
+  const rbCo = h("input", { type: "text", placeholder: "Company name (optional)", "aria-label": "Company name" });
+  const rbLvl = h("select", { "aria-label": "Stage" }, STAGES.map((l, i) => h("option", { value: i }, l)));
   const open = state.subs.find((s) => s.name === state.open);
   root.replaceChildren(
     h("h1", null, "Instructor checker"),
-    h("p", { class: "muted" }, "Load the students' .eduerp files and, for SQL grading, your answer keys (sql_set_A.key.json, sql_set_B.key.json). Everything is computed in this browser: nothing is uploaded, and the answer keys are never stored in the students' files."),
+    h("p", { class: "muted" }, "Load the students' .eduerp files: the deliverable is the saved company file. Everything is computed in this browser: nothing is uploaded."),
     h("div", { class: "checker-inputs" },
-      h("div", { class: "wcard" }, h("h2", null, "1 · Answer keys"),
-        dropzone("Drop the .key.json files here or click", addKeys, keyIn),
-        h("p", { class: "small" }, Object.keys(state.keys).length ? Object.values(state.keys).map((k) => h("span", { class: "chip active" }, `Set ${k.set} · ${k.questions.length} q.`)) : h("span", { class: "muted" }, "No key loaded: SQL answers are not graded."))),
-      h("div", { class: "wcard" }, h("h2", null, "2 · Submissions"),
+      h("div", { class: "wcard" }, h("h2", null, "Submissions"),
         dropzone("Drop the students' .eduerp files here (several at once) or click", addSubs, subIn),
         h("div", { class: "row" },
           h("button", { class: "btn primary", type: "button", disabled: !state.subs.length, on: { click: exportCSV } }, "⬇ Export CSV"),
@@ -251,17 +210,17 @@ function render() {
     h("p", { class: "small muted" }, "Click a row for the detail. Flags: same student ID in two files, identical events in two students' files (copied file), seed not matching industry + ID, event log edited."),
     summaryTable(),
     detail(open),
-    h("details", { class: "checker-tools" }, h("summary", null, h("b", null, "Class workbooks and rebuilt companies")),
+    h("details", { class: "checker-tools" }, h("summary", null, h("b", null, "Class raw data and rebuilt companies")),
       h("div", { class: "checker-inputs" },
-        h("div", { class: "wcard" }, h("h3", null, "All workbooks for a class (zip)"),
-          h("p", { class: "small muted" }, "One line per student: student_id, industry, name. Industry = an id or its English/Spanish label: " + D.PACK_IDS.join(", ") + "."),
+        h("div", { class: "wcard" }, h("h3", null, "Raw-data workbooks for a class (zip)"),
+          h("p", { class: "small muted" }, "One line per student: student_id, industry, name, company (name and company optional). Industry = an id or its English/Spanish label: " + D.PACK_IDS.join(", ") + "."),
           classText,
-          h("button", { class: "btn primary", type: "button", on: { click: () => classWorkbooks(classText.value) } }, "⬇ Generate workbooks (zip)")),
+          h("button", { class: "btn primary", type: "button", on: { click: () => classWorkbooks(classText.value) } }, "⬇ Generate raw-data workbooks (zip)")),
         h("div", { class: "wcard" }, h("h3", null, "Rebuild a student's company"),
-          h("p", { class: "small muted" }, "Same industry + student ID → the same company as the student got. Use it when a file is lost, or as a catch-up file."),
-          h("label", { class: "fd" }, h("span", null, "Student ID"), rbId), h("label", { class: "fd" }, h("span", null, "Name"), rbName),
-          h("label", { class: "fd" }, h("span", null, "Industry"), rbInd), h("label", { class: "fd" }, h("span", null, "Level"), rbLvl),
-          h("button", { class: "btn", type: "button", on: { click: () => rebuild(rbId.value, rbInd.value, rbLvl.value, rbName.value) } }, "⬇ Download .eduerp")))));
+          h("p", { class: "small muted" }, "Same industry + student ID → the same data as the student's raw-data workbook. Use it when a file is lost, or to give a student who fell behind a company at a later set-up stage."),
+          h("label", { class: "fd" }, h("span", null, "Student ID"), rbId), h("label", { class: "fd" }, h("span", null, "Name"), rbName), h("label", { class: "fd" }, h("span", null, "Company"), rbCo),
+          h("label", { class: "fd" }, h("span", null, "Industry"), rbInd), h("label", { class: "fd" }, h("span", null, "Stage"), rbLvl),
+          h("button", { class: "btn", type: "button", on: { click: () => rebuild(rbId.value, rbInd.value, rbLvl.value, rbName.value, rbCo.value) } }, "⬇ Download .eduerp")))));
 }
 
 (async function boot() {
@@ -272,5 +231,5 @@ function render() {
     return;
   }
   render();
-  window.__checker = { state, addSubs, addKeys }; // for tests
+  window.__checker = { state, addSubs }; // for tests
 })();
